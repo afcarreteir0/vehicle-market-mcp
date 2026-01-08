@@ -3,3 +3,6 @@ __pycache__/
 *.pyc
 .gitignore
 *.txt
+config.json
+.env
+*.md

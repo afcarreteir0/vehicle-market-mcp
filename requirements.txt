@@ -1,5 +1,5 @@
-pandas
 pydantic-ai
 pydantic
-dotenv
-openai
+python-dotenv
+requests
+beautifulsoup4
