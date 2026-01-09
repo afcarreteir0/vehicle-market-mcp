@@ -1,5 +1,6 @@
 import json
 import asyncio
+from typing import Dict, Any
 from dotenv import load_dotenv
 from src.scraper import scrape_olx
 from src.agent import analyze_deal
@@ -7,12 +8,12 @@ from src.emailer import send_email
 
 load_dotenv()  # Load .env file
 
-def build_search_url(filters):
+def build_search_url(filters: Dict[str, Any]) -> str:
     # Simple OLX URL builder
     brand = filters.get('brands', [])[0] if filters.get('brands') else ''
-    return f"https://www.olx.pt/autos-e-motos/motos/{brand.lower() if brand else ''}"
+    return f"https://www.olx.pt/carros-motos-e-barcos/motociclos-scooters/{brand.lower() if brand else ''}/lisboa/"
 
-async def main():
+async def main() -> None:
     with open('config.json') as f:
         config = json.load(f)
     

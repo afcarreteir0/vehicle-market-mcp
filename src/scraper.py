@@ -1,8 +1,9 @@
 import requests
 from bs4 import BeautifulSoup
+from typing import List, Dict
 import time
 
-def scrape_olx(search_url):
+def scrape_olx(search_url: str) -> List[Dict[str, str]]:
     """Simple OLX scraper - returns list of listings"""
     headers = {'User-Agent': 'Mozilla/5.0'}
     try:

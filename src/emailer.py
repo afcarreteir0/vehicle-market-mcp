@@ -2,11 +2,12 @@ import smtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from dotenv import load_dotenv
+from typing import List, Dict, Any
 import os
 
 load_dotenv()
 
-def send_email(deals, config):
+def send_email(deals: List[Dict[str, str]], config: Dict[str, Any]) -> None:
     if not deals:
         return
     
