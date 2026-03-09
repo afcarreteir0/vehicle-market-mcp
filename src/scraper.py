@@ -9,10 +9,12 @@ import re
 @dataclass
 class Listing:
     title: str
+    year: str
     price: str
     link: str
     description: str
-    cilindrada: str = ''
+    cc_min: str
+    cc_max: str
     kms: str = ''
 
 
@@ -37,7 +39,7 @@ def scrape_olx(search_url: str) -> List[Listing]:
     """Simple OLX scraper - returns list of listings"""
     try:
         soup = get_html(search_url)
-        # Iterate over the ads
+        # Iterar sobre as listagens
         listings = []
         for card in soup.find_all('div', class_="css-1r93q13")[:50]:
             try:
@@ -48,7 +50,7 @@ def scrape_olx(search_url: str) -> List[Listing]:
                 else:
                     continue
 
-                # Go inside the ad to get the information
+                # Ir para dentro do anúncio
                 ad = get_html(link)
 
                 price_elem = ad.find('h3', class_="css-yauxmy")
@@ -58,26 +60,39 @@ def scrape_olx(search_url: str) -> List[Listing]:
                 description = description_elem.text.strip() if description_elem else 'N/A'
 
                 kms = ''
-                cilindrada = ''
+                cc_min = ''
+                cc_max = ''
+                year = ''
 
                 for info in ad.find_all('p', class_="css-13x8d99"):
                     full_information = info.text.strip()
                     if 'Quilómetros' in full_information and full_information:
-                        # Extract numbers with optional dots/spaces (e.g., "20.000", "20000")
                         match = re.search(r'([\d\. ]+)', full_information)
                         if match:
                             kms += match.group(1).replace(' ', '')
                     if 'Cilindrada' in full_information and full_information:
-                        match = re.search(r'([\d\. ]+(?:\s*-\s*[\d\. ]+)?)', full_information)
+                        cc_match = re.search(r'(\d+)\s*-\s*(\d+)', full_information)
+                        if cc_match:
+                            cc_min += cc_match.group(1).replace(' ', '')
+                            cc_max += cc_match.group(2).replace(' ', '')
+                        else:
+                            # Single value (no dash/range)
+                            cc_single = re.search(r'(\d+)', full_information)
+                            if cc_single:
+                                cilindrada += cc_single.group(1).replace(' ', '')
+                    if 'Ano' in full_information and full_information:
+                        match = re.search(r'(\d{4})', full_information)
                         if match:
-                            cilindrada += match.group(1).replace(' ', '')
+                            year += match.group(1).replace(' ', '')
 
                 listings.append(Listing(
                     title=title,
+                    year=year,
                     price=price,
                     link=link,
                     description=description,
-                    cilindrada=cilindrada,
+                    cc_min=cc_min,
+                    cc_max=cc_max,
                     kms=kms
                 ))
             except:

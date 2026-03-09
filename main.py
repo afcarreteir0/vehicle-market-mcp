@@ -7,27 +7,43 @@ from dotenv import load_dotenv
 from src.scraper import scrape_olx
 from src.agent import analyze_deal, Deal
 from src.emailer import send_email
+from src.filtering import passes_user_criteria
 
 
 load_dotenv()  # Load .env file
 
+with open('config.json') as f:
+    config = json.load(f)
+
+
 def build_search_url(filters: Dict[str, Any]) -> str:
     # Simple OLX URL builder
-    brand = filters.get('brands', [])[0] if filters.get('brands') else ''
+    brand = filters.get('brands', []) if filters.get('brands') else ''
     return f"https://www.olx.pt/carros-motos-e-barcos/motociclos-scooters/{brand.lower() if brand else ''}/lisboa/"
 
 async def main() -> None:
-    with open('config.json') as f:
-        config = json.load(f)
     
     url = build_search_url(config['filters'])
     listings = scrape_olx(url)
+
+    # Filtrar as listagens
+    filtered_listings = [l for l in listings if passes_user_criteria(l)]
+
+    # Paralelizar as chamadas ao modelo
+    tasks = [analyze_deal(listing) for listing in filtered_listings]
+    pairs = await asyncio.gather(*tasks)
+    # Fazer o rank das listagens
+    ranked = sorted(
+        pairs,
+        key=lambda x: x[1].score,
+        reverse=True
+    )
     
     good_deals: List[Listing] = []
     results: List[Deal] = []
-    for listing in listings:
-        result = await analyze_deal(listing)
-        if result.is_good_deal and result.score >= 7:
+
+    for listing, result in ranked:
+        if result.is_good_deal and result.score >= 7 and result.confidence >= 0.65:
             good_deals.append(listing)
             results.append(result)
     

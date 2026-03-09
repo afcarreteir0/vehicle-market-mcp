@@ -1,5 +1,5 @@
 from pydantic_ai import Agent, RunContext
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from src.scraper import Listing
 from pydantic_ai.models.huggingface import HuggingFaceModel
 from typing import List
@@ -11,18 +11,11 @@ load_dotenv()
 
 class Deal(BaseModel):
     is_good_deal: bool
-    reason: str
+    reason: str = Field(description="Brief explanation in European Portuguese (pt-PT)")
     score: int  # 1-10
-
-
-class UserFilters(BaseModel):
-    min_price: int
-    max_price: int
-    min_year: int
-    max_mileage: int
-    brands: List[str]
-    location: str
-
+    confidence: float # 0-1
+    deal_type: str | None = None
+    risk_flags: List[str] = []
 
 # Load config for Ollama base_url
 with open('config.json') as f:
@@ -34,62 +27,41 @@ model = HuggingFaceModel(
 
 agent = Agent(
     model=model,
-    deps_type=UserFilters,
-    system_prompt='''You are an expert motorcycle deal analyzer. Evaluate listings against user criteria and market standards.
+    deps_type=Listing,
+    system_prompt='''You are an expert second-hand motorcycle deal analyzer. Evaluate listings against user criteria and market standards.
 
-## EVALUATION CRITERIA:
-1. Price: Compare to market value. Good deals are 10-20% below average. Check if within user's price range.
-2. Year: Newer is better, but must meet minimum year requirement.
-3. Mileage: Lower is better. High mileage reduces value significantly. Check against maximum allowed.
-4. Brand/Model: Verify matches user preferences. Popular brands (Yamaha, Honda) hold value better.
-5. Cubic Centimeters: Verify if the motorcycle has the correct cubic centimeters and if it is bigger than 1000 and less than 300 discard it. 
-5. Condition: Look for keywords - "excelente", "sem acidentes", "único dono" = good. "precisa reparação", "acidentada", "acidente", "caiu" = bad.
-6. Red Flags: Suspiciously low price, vague descriptions, missing details, urgent sales, multiple owners.
+## Evaluate:
+1. Price vs market
+2. Mileage: Lower is better.
+3. Condition: Look for keywords - "excelente", "sem acidentes", "único dono" = good. "precisa reparação", "acidentada", "acidente", "caiu" = bad.
+4. Red Flags: Suspiciously low price, vague descriptions, missing details, urgent sales, multiple owners.
 
-## SCORING GUIDE (1-10):
-- 9-10: Exceptional deal - well below market, low mileage, excellent condition, matches all criteria
-- 7-8: Good deal - fair price, acceptable mileage/condition, meets most criteria
-- 5-6: Average - reasonable price but nothing special, may have minor issues
-- 3-4: Below average - overpriced or has significant concerns
-- 1-2: Poor deal - overpriced, high mileage, poor condition, or red flags
+## Scoring: 
+
+Scale: 1-10
 
 ## **OUTPUT**:
-- is_good_deal: true only if score >= 7 AND meets user's filter criteria
+- is_good_deal: true or false
 - reason: Brief explanation (1-2 sentences) of why it's good/bad
 - score: 1-10 based on overall value proposition
+- confidence: 0-1 
+- deal_type: classify the listing in one word
+- risk_flags: what the user must look into and might be a red flag
 
-Be strict - only mark as good deal if it's genuinely worth recommending.''',
+Be strict - only mark as good deal if it's genuinely worth recommending.
+Scores above 8 should be rare.
+Most listings should score between 4 and 7.''',
     output_type=Deal
 )
 
 
 @agent.system_prompt
-async def add_listing_prompt(ctx: RunContext[UserFilters]) -> str:
-    return f"## User filters details: {to_markdown(ctx.deps)}"
+async def add_listing_prompt(ctx: RunContext[Listing]) -> str:
+    return f"## Listing details: {to_markdown(ctx.deps)}"
 
 
 async def analyze_deal(listing: Listing) -> Deal:
-
-    filters = config["filters"]
-
-    user_deps = UserFilters(
-        min_price=filters.get("price_min"),
-        max_price=filters.get("price_max"),
-        min_year=filters.get("year_min"),
-        max_mileage=filters.get("mileage_max"),
-        brands=filters.get("brands"),
-        location=filters.get("location")
-    )
-
-    listing_prompt = f"""
-## LISTING DETAILS:
-
-- Title: {listing.title}
-- Price: {listing.price}
-- Link: {listing.link}
-- Description: {listing.description}
-- CC: {listing.cilindrada}
-- Kms: {listing.kms}
-    """
-    response = await agent.run(user_prompt=listing_prompt, deps=user_deps)
-    return response.output
+    """Analisar a listagem com o LLM"""
+    user_prompt = "Evaluate the listing above."
+    response = await agent.run(user_prompt=user_prompt, deps=listing)
+    return listing, response.output
