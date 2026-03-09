@@ -1,28 +1,88 @@
 import requests
 from bs4 import BeautifulSoup
-from typing import List, Dict
+from typing import List
+from dataclasses import dataclass
 import time
+import re
 
-def scrape_olx(search_url: str) -> List[Dict[str, str]]:
-    """Simple OLX scraper - returns list of listings"""
+
+@dataclass
+class Listing:
+    title: str
+    price: str
+    link: str
+    description: str
+    cilindrada: str = ''
+    kms: str = ''
+
+
+def get_html(url: str | None) -> BeautifulSoup | None:
+    """
+    Get the html objects via BeautifulSoup
+    """
+    if url is None:
+        return None
     headers = {'User-Agent': 'Mozilla/5.0'}
     try:
-        r = requests.get(search_url, headers=headers, timeout=10)
+        r = requests.get(url, headers=headers, timeout=10)
         r.raise_for_status()
         soup = BeautifulSoup(r.text, 'html.parser')
-        
+        return soup
+    except Exception as e:
+        print(f"Error while getting the html: {e}")
+        return None
+
+
+def scrape_olx(search_url: str) -> List[Listing]:
+    """Simple OLX scraper - returns list of listings"""
+    try:
+        soup = get_html(search_url)
+        # Iterate over the ads
         listings = []
-        for item in soup.find_all('div', class_='css-1sw7q4x')[:20]:  # Limit to 20
+        for card in soup.find_all('div', class_="css-1r93q13")[:50]:
             try:
-                title = item.find('h6').text.strip() if item.find('h6') else 'N/A'
-                price = item.find('p', class_='css-10b0gli').text.strip() if item.find('p', class_='css-10b0gli') else 'N/A'
-                link = item.find('a')['href'] if item.find('a') else ''
-                if link and not link.startswith('http'):
+                title = card.find('h4').text.strip() if card.find('h4') else 'N/A'
+                link = card.find('a').get('href') if card.find('a') else None
+                if not link.startswith('http'):
                     link = 'https://www.olx.pt' + link
-                listings.append({'title': title, 'price': price, 'link': link})
+                else:
+                    continue
+
+                # Go inside the ad to get the information
+                ad = get_html(link)
+
+                price_elem = ad.find('h3', class_="css-yauxmy")
+                price = price_elem.text.strip() if price_elem else 'N/A'
+
+                description_elem = ad.find('div', class_="css-19duwlz")
+                description = description_elem.text.strip() if description_elem else 'N/A'
+
+                kms = ''
+                cilindrada = ''
+
+                for info in ad.find_all('p', class_="css-13x8d99"):
+                    full_information = info.text.strip()
+                    if 'Quilómetros' in full_information and full_information:
+                        # Extract numbers with optional dots/spaces (e.g., "20.000", "20000")
+                        match = re.search(r'([\d\. ]+)', full_information)
+                        if match:
+                            kms += match.group(1).replace(' ', '')
+                    if 'Cilindrada' in full_information and full_information:
+                        match = re.search(r'([\d\. ]+(?:\s*-\s*[\d\. ]+)?)', full_information)
+                        if match:
+                            cilindrada += match.group(1).replace(' ', '')
+
+                listings.append(Listing(
+                    title=title,
+                    price=price,
+                    link=link,
+                    description=description,
+                    cilindrada=cilindrada,
+                    kms=kms
+                ))
             except:
                 continue
-        time.sleep(1)  # Rate limiting
+
         return listings
     except Exception as e:
         print(f"Scraping error: {e}")

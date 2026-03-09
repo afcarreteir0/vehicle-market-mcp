@@ -1,10 +1,13 @@
+from ast import List
 import json
 import asyncio
+from src.scraper import Listing
 from typing import Dict, Any
 from dotenv import load_dotenv
 from src.scraper import scrape_olx
-from src.agent import analyze_deal
+from src.agent import analyze_deal, Deal
 from src.emailer import send_email
+
 
 load_dotenv()  # Load .env file
 
@@ -20,14 +23,16 @@ async def main() -> None:
     url = build_search_url(config['filters'])
     listings = scrape_olx(url)
     
-    good_deals = []
+    good_deals: List[Listing] = []
+    results: List[Deal] = []
     for listing in listings:
-        result = await analyze_deal(listing, config['filters'])
+        result = await analyze_deal(listing)
         if result.is_good_deal and result.score >= 7:
             good_deals.append(listing)
+            results.append(result)
     
     if good_deals:
-        send_email(good_deals, config)
+        send_email(good_deals, results, config)
         print(f"Found {len(good_deals)} good deals!")
     else:
         print("No good deals found.")
