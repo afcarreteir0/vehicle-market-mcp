@@ -9,26 +9,26 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+
 class Deal(BaseModel):
     is_good_deal: bool
     reason: str = Field(description="Brief explanation in European Portuguese (pt-PT)")
-    score: int  # 1-10
-    confidence: float # 0-1
+    score: int  # 1-100
+    confidence: float  # 0-1
     deal_type: str | None = None
     risk_flags: List[str] = []
 
+
 # Load config for Ollama base_url
-with open('config.json') as f:
+with open("config.json") as f:
     config = json.load(f)
 
-model = HuggingFaceModel(
-    model_name=config['hf']['model']
-)
+model = HuggingFaceModel(model_name=config["hf"]["model"])
 
 agent = Agent(
     model=model,
     deps_type=Listing,
-    system_prompt='''You are an expert second-hand motorcycle deal analyzer. Evaluate listings against user criteria and market standards.
+    system_prompt="""You are an expert second-hand motorcycle deal analyzer. Evaluate listings against user criteria and market standards.
 
 ## Evaluate:
 1. Price vs market
@@ -43,15 +43,13 @@ Scale: 1-10
 ## **OUTPUT**:
 - is_good_deal: true or false
 - reason: Brief explanation (1-2 sentences) of why it's good/bad
-- score: 1-10 based on overall value proposition
+- score: 1-100 based on overall value proposition
 - confidence: 0-1 
 - deal_type: classify the listing in one word
 - risk_flags: what the user must look into and might be a red flag
 
-Be strict - only mark as good deal if it's genuinely worth recommending.
-Scores above 8 should be rare.
-Most listings should score between 4 and 7.''',
-    output_type=Deal
+Be strict - only mark as good deal if it's genuinely worth recommending.""",
+    output_type=Deal,
 )
 
 
