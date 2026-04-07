@@ -1,11 +1,10 @@
-from ast import List
 import json
 import asyncio
 from src.scraper import Listing
 from typing import Dict, Any
 from dotenv import load_dotenv
 from src.scraper import scrape_olx
-from src.agent import analyze_deal, Deal
+from src.agent import analyze_deal, Deal, rerank_deals
 from src.emailer import send_email
 from src.filtering import passes_user_criteria
 
@@ -38,19 +37,34 @@ async def main() -> None:
     # Fazer o rank das listagens
     ranked = sorted(pairs, key=lambda x: x[1].score, reverse=True)
 
-    good_deals: List[Listing] = []
-    results: List[Deal] = []
+    qualified_pairs: list[tuple[Listing, Deal]] = []
 
     for listing, result in ranked:
         if result.is_good_deal and result.score >= 70 and result.confidence >= 0.65:
-            good_deals.append(listing)
-            results.append(result)
+            qualified_pairs.append((listing, result))
 
-    if good_deals:
-        # Se existirem mais de 10, cortar apenas para 10
-        if len(good_deals) > 10:
-            good_deals = good_deals[:10]
-            results = results[:10]
+    rerank_cfg = config.get("rerank", {})
+    rerank_enabled = bool(rerank_cfg.get("enabled", False))
+    candidate_pool = int(rerank_cfg.get("candidate_pool", 30))
+    final_top_k = int(rerank_cfg.get("final_top_k", 10))
+
+    good_deals: list[Listing] = []
+    results: list[Deal] = []
+
+    if qualified_pairs:
+        candidates = qualified_pairs[:candidate_pool]
+
+        if rerank_enabled:
+            final_pairs = await rerank_deals(candidates, top_k=final_top_k)
+            print(
+                f"Rerank enabled: {len(candidates)} candidates -> {len(final_pairs)} selected"
+            )
+        else:
+            final_pairs = candidates[:final_top_k]
+
+        good_deals = [listing for listing, _ in final_pairs]
+        results = [result for _, result in final_pairs]
+
         send_email(good_deals, results, config)
         print(f"Found {len(good_deals)} good deals!")
     else:
