@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MotAlert</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap bar">
+        <div class="brand"><span class="mark">M</span><span class="name">MotAlert</span></div>
+        <div id="health" class="health" title="Backend status">…</div>
+      </div>
+    </header>
+
+    <main class="wrap layout">
+      <section class="side">
+        <form id="search-form" class="card">
+          <h2>New search</h2>
+          <label>Brand *
+            <input name="brand" required placeholder="Yamaha" />
+          </label>
+          <label>Location
+            <input name="location" placeholder="Lisboa" />
+          </label>
+          <div class="row">
+            <label>Min price (€) <input name="price_min" type="number" min="0" /></label>
+            <label>Max price (€) <input name="price_max" type="number" min="0" /></label>
+          </div>
+          <div class="row">
+            <label>Min year <input name="year_min" type="number" min="1900" /></label>
+            <label>Max km <input name="mileage_max" type="number" min="0" /></label>
+          </div>
+          <label>Engine size (cc)
+            <input name="cc" type="number" min="1" placeholder="e.g. 600" />
+          </label>
+          <div class="row">
+            <label>Min score <input name="min_score" type="number" min="0" max="100" value="70" /></label>
+            <label>Min confidence <input name="min_confidence" type="number" min="0" max="100" value="65" /></label>
+          </div>
+          <label>Email me new good deals (optional)
+            <input name="email" type="email" placeholder="you@example.com" />
+          </label>
+          <button type="submit" class="btn primary">Save search</button>
+          <p id="form-error" class="error" hidden></p>
+        </form>
+
+        <div class="card">
+          <h2>Saved searches</h2>
+          <ul id="searches" class="searches"></ul>
+          <p id="no-searches" class="muted">No searches yet. Create one above.</p>
+        </div>
+      </section>
+
+      <section class="main">
+        <div class="card">
+          <div class="results-head">
+            <h2 id="results-title">Results</h2>
+            <label class="check">
+              <input type="checkbox" id="show-all" /> show non-qualifying too
+            </label>
+          </div>
+          <p id="run-message" class="muted"></p>
+          <div id="results" class="results"></div>
+          <p id="no-results" class="muted">Select a search on the left, then press <b>Run</b>.</p>
+        </div>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>

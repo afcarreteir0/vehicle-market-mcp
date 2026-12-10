@@ -1,0 +1,12 @@
+{
+  "name": "motalert-ui",
+  "private": true,
+  "description": "Optional: only needed to recompile static/app.ts into static/app.js",
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0"
+  }
+}

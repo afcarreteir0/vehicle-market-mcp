@@ -1,7 +1,10 @@
 venv/
 __pycache__/
 *.pyc
-.gitignore
-*.txt
-config.json
+.pytest_cache/
+.ruff_cache/
+node_modules/
+data/
+*.db
 .env
+config.json

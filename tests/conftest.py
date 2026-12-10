@@ -1,21 +1,38 @@
-from pathlib import Path
-import sys
-
 import pytest
-from sqlalchemy import create_engine
-from sqlalchemy.orm import Session
 
-ROOT_DIR = Path(__file__).resolve().parents[1]
-if str(ROOT_DIR) not in sys.path:
-    sys.path.insert(0, str(ROOT_DIR))
+from app import config, store
+from app.models import Criteria, Deal, Listing
 
-from app.db.base import Base
-from app.models import entities  # noqa: F401
+
+@pytest.fixture(autouse=True)
+def tmp_db(tmp_path, monkeypatch):
+    """Every test gets its own empty SQLite file."""
+    monkeypatch.setattr(config, "DB_PATH", str(tmp_path / "test.db"))
+    store.init_db()
 
 
 @pytest.fixture
-def db_session() -> Session:
-    engine = create_engine("sqlite+pysqlite:///:memory:", future=True)
-    Base.metadata.create_all(engine)
-    with Session(engine) as session:
-        yield session
+def criteria() -> Criteria:
+    return Criteria(brand="Yamaha", location="Lisboa", price_min=2000, price_max=10000, year_min=2005)
+
+
+def make_listing(**kw) -> Listing:
+    base = dict(
+        title="Yamaha MT-07",
+        link="https://www.olx.pt/d/anuncio/yamaha-mt-07-IDabc.html",
+        price=5000,
+        year=2018,
+        kms=20000,
+        cc_min=501,
+        cc_max=1000,
+        location="Lisboa",
+        description="Mota em excelente estado, único dono, sem acidentes, revisões feitas.",
+    )
+    base.update(kw)
+    return Listing(**base)
+
+
+def make_deal(**kw) -> Deal:
+    base = dict(is_good_deal=True, score=85, confidence=80, reason="Bom preço.", risk_flags=[])
+    base.update(kw)
+    return Deal(**base)
