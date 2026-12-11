@@ -1,4 +1,4 @@
-# Vehicle Market (MotAlert)
+# Vehicle Market MCP
 
 Second-hand **cars and motorcycles** in Portugal, collected from OLX and Standvirtual and served as clean JSON
 for AI agents, over a **REST API** and **MCP**. It also has a small web page for saved searches with email alerts.
