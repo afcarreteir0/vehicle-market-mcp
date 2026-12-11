@@ -1,22 +1,18 @@
-"""The whole job in one readable function: scrape -> filter -> analyse -> save -> email.
+"""A saved search, end to end: find ads -> save -> email the new ones.
 
-This replaces the old Celery tasks (ingest / score / match / alert). It is a plain
-async function that FastAPI runs in the background.
+A plain async function that FastAPI runs in the background.
 """
 
 import asyncio
 import logging
 
-from app import config, store
-from app.analysis import analyze
-from app.emailer import send_deals_email, smtp_configured
-from app.filters import passes_basic, passes_criteria
-from app.models import Criteria, Deal, Listing
-from app.scraper import enrich, search_olx
+from app import catalog, listings, service, store
+from app.emailer import send_ads_email, smtp_configured
+from app.models import Criteria, Listing
+from app.schema import SearchQuery, SortBy, VehicleType
 
 logger = logging.getLogger(__name__)
 
-LLM_CONCURRENCY = 4
 _running: set[int] = set()  # search ids currently running (single process)
 
 
@@ -24,8 +20,26 @@ def is_running(search_id: int) -> bool:
     return search_id in _running
 
 
-def qualifies(deal: Deal, c: Criteria) -> bool:
-    return deal.is_good_deal and deal.score >= c.min_score and deal.confidence >= c.min_confidence
+def find_listings(c: Criteria) -> list[Listing]:
+    """Ads matching the criteria, newest first."""
+    # cc: cars advertise the exact size (1968 for a "2000"), motorcycles a range that has to contain it.
+    tolerance = 60 if c.vehicle_type is VehicleType.car else 0
+    is_region = bool(c.location) and catalog.find_region(c.location) is not None
+    q = SearchQuery(
+        vehicle_type=c.vehicle_type,
+        brand=c.brand,
+        model=c.model or None,
+        price_min=c.price_min,
+        price_max=c.price_max,
+        year_min=c.year_min,
+        mileage_max=c.mileage_max,
+        displacement_min=max(0, c.cc - tolerance) if c.cc else None,
+        displacement_max=c.cc + tolerance if c.cc else None,
+        region=c.location if is_region else None,
+        city=c.location if c.location and not is_region else None,
+        sort=SortBy.newest,
+    )
+    return [Listing.from_vehicle(item) for item in listings.get_many(service.find(q).ids)]
 
 
 async def run_search(search_id: int) -> None:
@@ -49,65 +63,21 @@ async def _run(search_id: int) -> str:
         raise ValueError(f"Search {search_id} not found")
     c = Criteria(**search["criteria"])
 
-    # 1. Scrape the search-result pages
-    store.set_status(search_id, "running", "Reading OLX search pages…")
-    cards = await asyncio.to_thread(search_olx, c)
+    # 1. Find the ads
+    store.set_status(search_id, "running", "Reading OLX and Standvirtual…")
+    found = await asyncio.to_thread(find_listings, c)
 
-    # 2. Cheap filter on card data; skip ads we already analysed in a previous run
-    seen = store.known_links(search_id)
-    candidates = [
-        listing
-        for listing in cards
-        if listing.link not in seen and passes_basic(listing, c, strict=False)
-    ][: config.SCRAPE_MAX_ADS]
+    # 2. Save them
+    new = store.save_matches(search_id, found)
 
-    # 3. Open each remaining ad for description + engine size, then filter strictly
-    full: list[Listing] = []
-    for i, card in enumerate(candidates, 1):
-        store.set_status(search_id, "running", f"Opening ads… {i}/{len(candidates)}")
-        listing = await asyncio.to_thread(enrich, card)
-        if listing is not None and passes_criteria(listing, c):
-            full.append(listing)
-
-    # 4. Analyse with the LLM (a few at a time)
-    store.set_status(search_id, "running", f"Analysing {len(full)} listings…")
-    sem = asyncio.Semaphore(LLM_CONCURRENCY)
-
-    errors: list[str] = []
-
-    async def score(listing: Listing) -> tuple[Listing, Deal] | None:
-        async with sem:
-            try:
-                return listing, await analyze(listing)
-            except Exception as exc:  # noqa: BLE001
-                # Not saved, so the next run retries this listing.
-                logger.warning("Analysis failed for %s: %r", listing.link, exc)
-                errors.append(f"{type(exc).__name__}: {exc}")
-                return None
-
-    scored = [r for r in await asyncio.gather(*(score(item) for item in full)) if r]
-    if full and not scored:
-        # Every single call failed -> almost certainly a config problem (model, token, network).
-        raise RuntimeError(
-            f"LLM analysis failed for all {len(full)} listings. First error: {errors[0]}. "
-            f"Check LLM_MODEL ({config.LLM_MODEL}), LLM_BASE_URL and your API key."
-        )
-
-    # 5. Save (unique per search+link: a listing is analysed once)
-    good = 0
-    for listing, deal in scored:
-        ok = qualifies(deal, c)
-        good += ok
-        store.save_result(search_id, listing, deal, ok)
-
-    # 6. Email the best deals not emailed yet
+    # 3. Email the ones not emailed yet
     email_note = ""
     if c.email:
-        pending = store.unemailed_qualifying(search_id, c.max_results)
+        pending = store.unemailed(search_id, c.max_results)
         if pending and smtp_configured():
             try:
-                await asyncio.to_thread(send_deals_email, c.email, pending)
-                store.mark_emailed(search_id, [item.link for item, _ in pending])
+                await asyncio.to_thread(send_ads_email, c.email, pending)
+                store.mark_emailed(search_id, [item.link for item in pending])
                 email_note = f", emailed {len(pending)} to {c.email}"
             except Exception as exc:  # noqa: BLE001
                 logger.exception("Email failed")
@@ -115,8 +85,4 @@ async def _run(search_id: int) -> str:
         elif pending:
             email_note = ", email skipped (SMTP not configured)"
 
-    failed_note = f" ({len(errors)} failed, will retry next run)" if errors else ""
-    return (
-        f"{len(cards)} listings on OLX, {len(full)} matched your filters, "
-        f"{len(scored)} analysed{failed_note}, {good} good deals{email_note}"
-    )
+    return f"{len(found)} ads matched your filters, {new} new{email_note}"

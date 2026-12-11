@@ -2,114 +2,105 @@ import asyncio
 
 import pytest
 
-from app import pipeline, store
+from app import pipeline, service, store
 from app.models import Criteria
-from tests.conftest import make_deal, make_listing
+from app.schema import VehicleType
+from tests.conftest import make_ad, make_listing, search_page
 
 
 @pytest.fixture
-def fake_world(monkeypatch):
-    """Replace network / LLM / SMTP with fakes; record what happens."""
-    calls = {"enrich": [], "analyze": [], "emails": []}
-    cards = [
-        make_listing(link="https://olx.pt/a", price=5000),
-        make_listing(link="https://olx.pt/b", price=5200),
-        make_listing(link="https://olx.pt/expensive", price=99999),  # fails price filter on the card
-    ]
-
-    monkeypatch.setattr(pipeline, "search_olx", lambda c: list(cards))
-
-    def fake_enrich(listing):
-        calls["enrich"].append(listing.link)
-        return listing
-
-    async def fake_analyze(listing):
-        calls["analyze"].append(listing.link)
-        if listing.link.endswith("/b"):
-            return make_deal(score=50, is_good_deal=False)
-        return make_deal(score=90)
-
-    monkeypatch.setattr(pipeline, "enrich", fake_enrich)
-    monkeypatch.setattr(pipeline, "analyze", fake_analyze)
+def world(monkeypatch):
+    """Replaces OLX and SMTP with fakes: ``world["ads"]`` is what OLX has, ``world["emails"]`` what was sent."""
+    state = {"ads": [make_listing(link="https://olx.pt/a"), make_listing(link="https://olx.pt/b")], "emails": []}
+    monkeypatch.setattr(pipeline, "find_listings", lambda c: list(state["ads"]))
     monkeypatch.setattr(pipeline, "smtp_configured", lambda: True)
-    monkeypatch.setattr(pipeline, "send_deals_email", lambda to, deals: calls["emails"].append((to, len(deals))))
-    return calls
+    monkeypatch.setattr(
+        pipeline, "send_ads_email", lambda to, ads: state["emails"].append((to, [ad.link for ad in ads]))
+    )
+    return state
 
 
-def _create(**kw) -> int:
-    return store.create_search(Criteria(brand="Yamaha", price_max=10000, **kw))
-
-
-def test_full_run_saves_good_and_weak_results(fake_world):
-    sid = _create()
+def _run(**kw) -> int:
+    sid = store.create_search(Criteria(brand="Yamaha", **kw))
     asyncio.run(pipeline.run_search(sid))
+    return sid
 
+
+def test_every_matching_ad_is_saved(world):
+    sid = _run()
     search = store.get_search(sid)
-    assert search["status"] == "done"
-    assert "2 analysed, 1 good deals" in search["message"]
-    assert fake_world["enrich"] == ["https://olx.pt/a", "https://olx.pt/b"]  # expensive one never opened
-    assert len(store.get_results(sid)) == 1
-    assert len(store.get_results(sid, only_qualifying=False)) == 2
+    assert (search["status"], search["message"], search["total_results"]) == ("done", "2 ads matched your filters, 2 new", 2)
+    assert [m["listing"]["link"] for m in store.get_matches(sid)] == ["https://olx.pt/a", "https://olx.pt/b"]
 
 
-def test_second_run_does_not_reanalyse_or_reemail(fake_world):
-    sid = _create(email="me@x.pt")
+def test_ads_are_emailed_once(world):
+    sid = _run(email="me@x.pt")
+    world["ads"].insert(0, make_listing(link="https://olx.pt/new"))
     asyncio.run(pipeline.run_search(sid))
     asyncio.run(pipeline.run_search(sid))
-
-    assert fake_world["analyze"].count("https://olx.pt/a") == 1  # scored once
-    assert fake_world["emails"] == [("me@x.pt", 1)]  # alerted once
-
-
-def test_no_email_without_address(fake_world):
-    asyncio.run(pipeline.run_search(_create()))
-    assert fake_world["emails"] == []
+    assert world["emails"] == [
+        ("me@x.pt", ["https://olx.pt/a", "https://olx.pt/b"]),
+        ("me@x.pt", ["https://olx.pt/new"]),
+    ]
+    assert "0 new" in store.get_search(sid)["message"]
 
 
-def test_llm_failing_for_every_listing_is_reported_as_error(fake_world, monkeypatch):
-    async def boom(listing):
-        raise RuntimeError("model not served")
+def test_email_is_limited_to_max_results(world):
+    _run(email="me@x.pt", max_results=1)
+    assert world["emails"] == [("me@x.pt", ["https://olx.pt/a"])]
 
-    monkeypatch.setattr(pipeline, "analyze", boom)
-    sid = _create()
+
+def test_no_email_without_address(world):
+    _run()
+    assert world["emails"] == []
+
+
+def test_failed_email_is_reported_and_retried(world, monkeypatch):
+    def boom(to, ads):
+        raise RuntimeError("bad password")
+
+    with monkeypatch.context() as m:
+        m.setattr(pipeline, "send_ads_email", boom)
+        sid = _run(email="me@x.pt")
+    assert "email FAILED (bad password)" in store.get_search(sid)["message"]
     asyncio.run(pipeline.run_search(sid))
-
-    search = store.get_search(sid)
-    assert search["status"] == "error"
-    assert "model not served" in search["message"] and "LLM_MODEL" in search["message"]
-    assert store.get_results(sid, only_qualifying=False) == []  # nothing saved -> retried next run
-
-
-def test_partial_llm_failure_keeps_the_rest_and_retries_failed_ones(fake_world, monkeypatch):
-    async def flaky(listing):
-        if listing.link.endswith("/b"):
-            raise RuntimeError("timeout")
-        return make_deal(score=90)
-
-    monkeypatch.setattr(pipeline, "analyze", flaky)
-    sid = _create()
-    asyncio.run(pipeline.run_search(sid))
-
-    search = store.get_search(sid)
-    assert search["status"] == "done" and "1 failed" in search["message"]
-    assert store.known_links(sid) == {"https://olx.pt/a"}  # /b not saved -> will be retried
+    assert len(world["emails"]) == 1
 
 
 def test_crash_is_reported_as_error_status(monkeypatch):
     def boom(c):
         raise RuntimeError("OLX unreachable")
 
-    monkeypatch.setattr(pipeline, "search_olx", boom)
-    sid = _create()
-    asyncio.run(pipeline.run_search(sid))
+    monkeypatch.setattr(pipeline, "find_listings", boom)
+    sid = _run()
     search = store.get_search(sid)
     assert search["status"] == "error" and "OLX unreachable" in search["message"]
     assert not pipeline.is_running(sid)
 
 
-def test_qualifies_applies_thresholds():
-    c = Criteria(brand="x", min_score=70, min_confidence=65)
-    assert pipeline.qualifies(make_deal(score=70, confidence=65), c)
-    assert not pipeline.qualifies(make_deal(score=69), c)
-    assert not pipeline.qualifies(make_deal(confidence=64), c)
-    assert not pipeline.qualifies(make_deal(is_good_deal=False), c)
+# ---------------------------------------------------------------- from saved criteria to ads
+def test_find_cars(fake_olx):
+    fake_olx.pages = {"/carros/bmw/lisboa/": search_page([make_ad(1), make_ad(2, price=50000)])}
+    found = pipeline.find_listings(Criteria(vehicle_type="car", brand="BMW", location="Lisboa", price_max=20000, cc=2000))
+    assert [(i.vehicle_type, i.price, i.fuel, i.power_hp) for i in found] == [(VehicleType.car, 15000, "diesel", 184)]
+
+
+def test_searches_saved_before_cars_existed_are_motorcycle_searches(fake_olx):
+    fake_olx.pages = {"/motociclos-scooters/yamaha/": search_page([make_ad(1, kind="moto")])}
+    found = pipeline.find_listings(Criteria(brand="Yamaha", cc=700))
+    assert [i.title for i in found] == ["Yamaha MT-07"]
+
+
+def test_location_can_be_a_region_or_a_city(fake_olx, monkeypatch):
+    queries = []
+    monkeypatch.setattr(service, "find", lambda q: queries.append(q) or service.Found([], [], [], {}))
+    pipeline.find_listings(Criteria(brand="BMW", location="Castelo Branco"))
+    pipeline.find_listings(Criteria(brand="BMW", location="Cascais"))
+    assert [(q.region, q.city) for q in queries] == [("Castelo Branco", None), (None, "Cascais")]
+
+
+def test_misspelt_brand_is_reported_instead_of_zero_results():
+    sid = store.create_search(Criteria(brand="Yamha"))
+    asyncio.run(pipeline.run_search(sid))
+    search = store.get_search(sid)
+    assert search["status"] == "error" and "Yamaha" in search["message"]

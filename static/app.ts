@@ -1,17 +1,19 @@
 // MotAlert UI. Source is TypeScript; `npm run build` compiles it to app.js
 // (the compiled app.js is committed, so you only need Node if you edit this file).
 
+type VehicleType = "car" | "motorcycle";
+
 interface Criteria {
   name: string;
+  vehicle_type: VehicleType;
   brand: string;
+  model: string;
   location: string;
   price_min: number | null;
   price_max: number | null;
   year_min: number | null;
   mileage_max: number | null;
   cc: number | null;
-  min_score: number;
-  min_confidence: number;
   max_results: number;
   email: string;
 }
@@ -23,7 +25,6 @@ interface Search {
   status: "idle" | "running" | "done" | "error";
   message: string;
   total_results: number;
-  good_results: number;
 }
 
 interface Listing {
@@ -35,24 +36,12 @@ interface Listing {
   location: string;
 }
 
-interface Deal {
-  is_good_deal: boolean;
-  score: number;
-  confidence: number;
-  reason: string;
-  deal_type: string | null;
-  risk_flags: string[];
-}
-
 interface Result {
   listing: Listing;
-  deal: Deal;
-  qualifies: boolean;
   emailed: boolean;
 }
 
 interface Health {
-  llm: string;
   email_configured: boolean;
 }
 
@@ -97,6 +86,10 @@ let selectedId: number | null = null;
 let pollTimer: number | undefined;
 
 // ---------------------------------------------------------------- rendering
+// Searches saved before cars existed have no vehicle_type / model.
+const searchTitle = (c: Criteria): string =>
+  `${c.vehicle_type === "car" ? "🚗" : "🏍️"} ${[c.brand, c.model].filter(Boolean).join(" ")}`;
+
 function describe(c: Criteria): string {
   const parts: string[] = [];
   if (c.location) parts.push(c.location);
@@ -132,7 +125,7 @@ function renderSearches(): void {
     const li = h(
       "li",
       { class: s.id === selectedId ? "active" : "" },
-      h("div", { class: "s-title" }, s.criteria.brand),
+      h("div", { class: "s-title" }, searchTitle(s.criteria)),
       h("div", { class: "s-sub" }, describe(s.criteria)),
       h(
         "div",
@@ -140,7 +133,7 @@ function renderSearches(): void {
         runBtn,
         delBtn,
         h("span", { class: `badge ${s.status}` }, s.status),
-        h("span", { class: "badge" }, `${s.good_results} good / ${s.total_results}`),
+        h("span", { class: "badge" }, `${s.total_results} ads`),
       ),
     );
     li.addEventListener("click", () => selectSearch(s.id));
@@ -148,32 +141,20 @@ function renderSearches(): void {
   }
 }
 
-function dealCard(r: Result): HTMLElement {
-  const { listing: l, deal: d } = r;
+function adCard({ listing: l }: Result): HTMLElement {
   const facts = [l.year, l.kms !== null ? `${l.kms.toLocaleString("pt-PT")} km` : null, l.location]
     .filter((x) => x !== null && x !== "")
     .join(" · ");
 
-  const pills = h(
-    "div",
-    { class: "scores" },
-    h("span", { class: "pill score" }, `Score ${d.score}/100`),
-    h("span", { class: "pill" }, `Confidence ${d.confidence}%`),
-  );
-  if (d.deal_type) pills.append(h("span", { class: "pill" }, d.deal_type));
-  for (const flag of d.risk_flags) pills.append(h("span", { class: "pill risk" }, `⚠ ${flag}`));
-
   const card = h(
     "article",
-    { class: r.qualifies ? "deal" : "deal weak" },
+    { class: "deal" },
     h("div", { class: "deal-top" }, h("div", { class: "deal-title" }, l.title), h("div", { class: "deal-price" }, euro(l.price))),
     h("div", { class: "facts" }, facts),
-    pills,
-    h("p", { class: "reason" }, d.reason),
   );
   // Only ever link to https URLs (the link comes from scraped data).
   if (l.link.startsWith("https://")) {
-    card.append(h("a", { href: l.link, target: "_blank", rel: "noopener noreferrer" }, "View ad on OLX →"));
+    card.append(h("a", { href: l.link, target: "_blank", rel: "noopener noreferrer" }, `View ad on ${l.link.includes("standvirtual.com") ? "Standvirtual" : "OLX"} →`));
   }
   return card;
 }
@@ -189,14 +170,13 @@ async function renderResults(): Promise<void> {
     return;
   }
 
-  $("results-title").textContent = `Results — ${search.criteria.brand}`;
+  $("results-title").textContent = `Results — ${searchTitle(search.criteria)}`;
   $("run-message").textContent = search.message
     ? `${search.message}${search.last_run_at ? ` (last run ${new Date(search.last_run_at).toLocaleString("pt-PT")})` : ""}`
     : "Not run yet.";
 
-  const all = $<HTMLInputElement>("show-all").checked;
-  const results = await api<Result[]>(`/api/searches/${search.id}/results?all=${all}`);
-  box.replaceChildren(...results.map(dealCard));
+  const results = await api<Result[]>(`/api/searches/${search.id}/results`);
+  box.replaceChildren(...results.map(adCard));
 
   const empty = $("no-results");
   empty.hidden = results.length > 0;
@@ -204,8 +184,8 @@ async function renderResults(): Promise<void> {
     search.status === "running"
       ? "Working on it…"
       : search.last_run_at
-        ? "No good deals found (try lowering the minimum score, or tick “show non-qualifying”)."
-        : "Press Run to search OLX.";
+        ? "No ads found. Try fewer filters."
+        : "Press Run to search OLX and Standvirtual.";
 }
 
 // ---------------------------------------------------------------- actions
@@ -254,15 +234,15 @@ function readCriteria(form: HTMLFormElement): Criteria {
   };
   return {
     name: "",
+    vehicle_type: text("vehicle_type") as VehicleType,
     brand: text("brand"),
+    model: text("model"),
     location: text("location"),
     price_min: num("price_min"),
     price_max: num("price_max"),
     year_min: num("year_min"),
     mileage_max: num("mileage_max"),
     cc: num("cc"),
-    min_score: num("min_score") ?? 70,
-    min_confidence: num("min_confidence") ?? 65,
     max_results: 10,
     email: text("email"),
   };
@@ -291,9 +271,7 @@ async function loadHealth(): Promise<void> {
   try {
     const hl = await api<Health>("/api/health");
     $("health").replaceChildren(
-      "LLM: ",
-      h("b", {}, hl.llm.startsWith("heuristic") ? "rule-based fallback" : hl.llm),
-      " · Email: ",
+      "Email: ",
       h("b", {}, hl.email_configured ? "on" : "off"),
     );
   } catch {
@@ -303,6 +281,5 @@ async function loadHealth(): Promise<void> {
 
 // ---------------------------------------------------------------- start
 $("search-form").addEventListener("submit", (e) => void onSubmit(e));
-$("show-all").addEventListener("change", () => void renderResults());
 void loadHealth();
 void refresh();

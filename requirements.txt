@@ -1,9 +1,8 @@
 fastapi
 uvicorn[standard]
 pydantic
-pydantic-ai-slim[openai]
+mcp>=1.25,<2
 requests
-beautifulsoup4
 python-dotenv
 pytest
 httpx

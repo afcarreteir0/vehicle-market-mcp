@@ -1,9 +1,9 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app import pipeline, store
+from app import pipeline
 from app.main import app
-from tests.conftest import make_deal, make_listing
+from tests.conftest import make_listing
 
 
 @pytest.fixture
@@ -14,7 +14,7 @@ def client():
 
 def test_health(client):
     body = client.get("/api/health").json()
-    assert body["status"] == "ok" and "llm" in body
+    assert body["status"] == "ok" and "email_configured" in body
 
 
 def test_create_list_get_delete(client):
@@ -34,9 +34,10 @@ def test_create_list_get_delete(client):
     [
         {},  # brand missing
         {"brand": ""},
-        {"brand": "Yamaha", "min_score": 150},
+        {"brand": "Yamaha", "max_results": 1000},
         {"brand": "Yamaha", "email": "not-an-email"},
         {"brand": "Yamaha", "price_max": "abc"},
+        {"brand": "Yamaha", "vehicle_type": "boat"},
     ],
 )
 def test_validation_errors(client, payload):
@@ -50,21 +51,14 @@ def test_unknown_search_is_404(client):
 
 
 def test_run_then_read_results(client, monkeypatch):
-    monkeypatch.setattr(pipeline, "search_olx", lambda c: [make_listing()])
-    monkeypatch.setattr(pipeline, "enrich", lambda listing: listing)
-
-    async def fake_analyze(listing):
-        return make_deal(score=92)
-
-    monkeypatch.setattr(pipeline, "analyze", fake_analyze)
-
+    monkeypatch.setattr(pipeline, "find_listings", lambda c: [make_listing()])
     sid = client.post("/api/searches", json={"brand": "Yamaha"}).json()["id"]
     assert client.post(f"/api/searches/{sid}/run").status_code == 202  # background task finishes before return
 
     search = client.get(f"/api/searches/{sid}").json()
-    assert search["status"] == "done" and search["good_results"] == 1
+    assert search["status"] == "done" and search["total_results"] == 1
     results = client.get(f"/api/searches/{sid}/results").json()
-    assert results[0]["deal"]["score"] == 92 and results[0]["listing"]["title"] == "Yamaha MT-07"
+    assert results[0]["listing"]["title"] == "Yamaha MT-07"
 
 
 def test_run_rejected_while_already_running(client):
@@ -74,14 +68,6 @@ def test_run_rejected_while_already_running(client):
         assert client.post(f"/api/searches/{sid}/run").status_code == 409
     finally:
         pipeline._running.discard(sid)
-
-
-def test_all_flag_includes_non_qualifying(client):
-    sid = client.post("/api/searches", json={"brand": "Yamaha"}).json()["id"]
-    store.save_result(sid, make_listing(link="https://olx.pt/1"), make_deal(), True)
-    store.save_result(sid, make_listing(link="https://olx.pt/2"), make_deal(score=10, is_good_deal=False), False)
-    assert len(client.get(f"/api/searches/{sid}/results").json()) == 1
-    assert len(client.get(f"/api/searches/{sid}/results?all=true").json()) == 2
 
 
 def test_ui_is_served(client):

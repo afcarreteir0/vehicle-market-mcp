@@ -40,6 +40,8 @@ let searches = [];
 let selectedId = null;
 let pollTimer;
 // ---------------------------------------------------------------- rendering
+// Searches saved before cars existed have no vehicle_type / model.
+const searchTitle = (c) => `${c.vehicle_type === "car" ? "🚗" : "🏍️"} ${[c.brand, c.model].filter(Boolean).join(" ")}`;
 function describe(c) {
     const parts = [];
     if (c.location)
@@ -72,25 +74,19 @@ function renderSearches() {
             e.stopPropagation();
             void deleteSearch(s.id);
         });
-        const li = h("li", { class: s.id === selectedId ? "active" : "" }, h("div", { class: "s-title" }, s.criteria.brand), h("div", { class: "s-sub" }, describe(s.criteria)), h("div", { class: "s-actions" }, runBtn, delBtn, h("span", { class: `badge ${s.status}` }, s.status), h("span", { class: "badge" }, `${s.good_results} good / ${s.total_results}`)));
+        const li = h("li", { class: s.id === selectedId ? "active" : "" }, h("div", { class: "s-title" }, searchTitle(s.criteria)), h("div", { class: "s-sub" }, describe(s.criteria)), h("div", { class: "s-actions" }, runBtn, delBtn, h("span", { class: `badge ${s.status}` }, s.status), h("span", { class: "badge" }, `${s.total_results} ads`)));
         li.addEventListener("click", () => selectSearch(s.id));
         list.append(li);
     }
 }
-function dealCard(r) {
-    const { listing: l, deal: d } = r;
+function adCard({ listing: l }) {
     const facts = [l.year, l.kms !== null ? `${l.kms.toLocaleString("pt-PT")} km` : null, l.location]
         .filter((x) => x !== null && x !== "")
         .join(" · ");
-    const pills = h("div", { class: "scores" }, h("span", { class: "pill score" }, `Score ${d.score}/100`), h("span", { class: "pill" }, `Confidence ${d.confidence}%`));
-    if (d.deal_type)
-        pills.append(h("span", { class: "pill" }, d.deal_type));
-    for (const flag of d.risk_flags)
-        pills.append(h("span", { class: "pill risk" }, `⚠ ${flag}`));
-    const card = h("article", { class: r.qualifies ? "deal" : "deal weak" }, h("div", { class: "deal-top" }, h("div", { class: "deal-title" }, l.title), h("div", { class: "deal-price" }, euro(l.price))), h("div", { class: "facts" }, facts), pills, h("p", { class: "reason" }, d.reason));
+    const card = h("article", { class: "deal" }, h("div", { class: "deal-top" }, h("div", { class: "deal-title" }, l.title), h("div", { class: "deal-price" }, euro(l.price))), h("div", { class: "facts" }, facts));
     // Only ever link to https URLs (the link comes from scraped data).
     if (l.link.startsWith("https://")) {
-        card.append(h("a", { href: l.link, target: "_blank", rel: "noopener noreferrer" }, "View ad on OLX →"));
+        card.append(h("a", { href: l.link, target: "_blank", rel: "noopener noreferrer" }, `View ad on ${l.link.includes("standvirtual.com") ? "Standvirtual" : "OLX"} →`));
     }
     return card;
 }
@@ -104,21 +100,20 @@ async function renderResults() {
         $("no-results").hidden = false;
         return;
     }
-    $("results-title").textContent = `Results — ${search.criteria.brand}`;
+    $("results-title").textContent = `Results — ${searchTitle(search.criteria)}`;
     $("run-message").textContent = search.message
         ? `${search.message}${search.last_run_at ? ` (last run ${new Date(search.last_run_at).toLocaleString("pt-PT")})` : ""}`
         : "Not run yet.";
-    const all = $("show-all").checked;
-    const results = await api(`/api/searches/${search.id}/results?all=${all}`);
-    box.replaceChildren(...results.map(dealCard));
+    const results = await api(`/api/searches/${search.id}/results`);
+    box.replaceChildren(...results.map(adCard));
     const empty = $("no-results");
     empty.hidden = results.length > 0;
     empty.textContent =
         search.status === "running"
             ? "Working on it…"
             : search.last_run_at
-                ? "No good deals found (try lowering the minimum score, or tick “show non-qualifying”)."
-                : "Press Run to search OLX.";
+                ? "No ads found. Try fewer filters."
+                : "Press Run to search OLX and Standvirtual.";
 }
 // ---------------------------------------------------------------- actions
 async function refresh() {
@@ -165,15 +160,15 @@ function readCriteria(form) {
     };
     return {
         name: "",
+        vehicle_type: text("vehicle_type"),
         brand: text("brand"),
+        model: text("model"),
         location: text("location"),
         price_min: num("price_min"),
         price_max: num("price_max"),
         year_min: num("year_min"),
         mileage_max: num("mileage_max"),
         cc: num("cc"),
-        min_score: num("min_score") ?? 70,
-        min_confidence: num("min_confidence") ?? 65,
         max_results: 10,
         email: text("email"),
     };
@@ -200,7 +195,7 @@ async function onSubmit(ev) {
 async function loadHealth() {
     try {
         const hl = await api("/api/health");
-        $("health").replaceChildren("LLM: ", h("b", {}, hl.llm.startsWith("heuristic") ? "rule-based fallback" : hl.llm), " · Email: ", h("b", {}, hl.email_configured ? "on" : "off"));
+        $("health").replaceChildren("Email: ", h("b", {}, hl.email_configured ? "on" : "off"));
     }
     catch {
         $("health").textContent = "backend unreachable";
@@ -208,6 +203,5 @@ async function loadHealth() {
 }
 // ---------------------------------------------------------------- start
 $("search-form").addEventListener("submit", (e) => void onSubmit(e));
-$("show-all").addEventListener("change", () => void renderResults());
 void loadHealth();
 void refresh();

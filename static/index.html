@@ -18,9 +18,16 @@
       <section class="side">
         <form id="search-form" class="card">
           <h2>New search</h2>
-          <label>Brand *
-            <input name="brand" required placeholder="Yamaha" />
+          <label>Vehicle
+            <select name="vehicle_type">
+              <option value="car">Car</option>
+              <option value="motorcycle">Motorcycle</option>
+            </select>
           </label>
+          <div class="row">
+            <label>Brand * <input name="brand" required placeholder="BMW" /></label>
+            <label>Model <input name="model" placeholder="320" /></label>
+          </div>
           <label>Location
             <input name="location" placeholder="Lisboa" />
           </label>
@@ -35,11 +42,7 @@
           <label>Engine size (cc)
             <input name="cc" type="number" min="1" placeholder="e.g. 600" />
           </label>
-          <div class="row">
-            <label>Min score <input name="min_score" type="number" min="0" max="100" value="70" /></label>
-            <label>Min confidence <input name="min_confidence" type="number" min="0" max="100" value="65" /></label>
-          </div>
-          <label>Email me new good deals (optional)
+          <label>Email me new ads (optional)
             <input name="email" type="email" placeholder="you@example.com" />
           </label>
           <button type="submit" class="btn primary">Save search</button>
@@ -57,9 +60,6 @@
         <div class="card">
           <div class="results-head">
             <h2 id="results-title">Results</h2>
-            <label class="check">
-              <input type="checkbox" id="show-all" /> show non-qualifying too
-            </label>
           </div>
           <p id="run-message" class="muted"></p>
           <div id="results" class="results"></div>

@@ -39,11 +39,11 @@ h2 { font-size: 1.05rem; margin-bottom: 12px; }
 .error { color: #ff7b72; font-size: .9rem; margin-top: 8px; }
 
 form label { display: block; font-size: .8rem; color: var(--soft); margin-bottom: 10px; }
-form input[type=text], form input[type=number], form input[type=email], form input:not([type]) {
+form input[type=text], form input[type=number], form input[type=email], form input:not([type]), form select {
   display: block; width: 100%; margin-top: 4px; padding: 8px 10px; border-radius: 8px;
   border: 1px solid var(--line); background: #12161c; color: var(--ink); font: inherit;
 }
-input:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0; }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
 .btn {
@@ -67,18 +67,11 @@ input:focus { outline: 2px solid var(--accent); outline-offset: 0; }
 .badge.error { background: rgba(255,123,114,.18); color: #ff7b72; }
 
 .results-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-.check { font-size: .82rem; color: var(--soft); margin: 0 0 12px; }
 .results { display: grid; gap: 14px; margin-top: 12px; }
 .deal { border: 1px solid var(--line); border-left: 5px solid var(--accent); border-radius: 10px; padding: 14px; }
-.deal.weak { border-left-color: var(--line); opacity: .8; }
 .deal-top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
 .deal-title { font-weight: 700; }
 .deal-price { font-size: 1.3rem; font-weight: 800; color: var(--accent2); white-space: nowrap; }
 .facts { color: var(--soft); font-size: .85rem; margin: 4px 0 8px; }
-.scores { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
-.pill { font-size: .78rem; padding: 3px 10px; border-radius: 99px; background: #262d38; }
-.pill.score { background: rgba(62,207,142,.15); color: var(--good); font-weight: 700; }
-.pill.risk { background: rgba(255,123,114,.14); color: #ff9a92; }
-.reason { line-height: 1.5; font-size: .92rem; margin-bottom: 10px; }
 .deal a { color: var(--accent2); font-weight: 700; text-decoration: none; }
 .deal a:hover { text-decoration: underline; }
