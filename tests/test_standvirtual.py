@@ -2,9 +2,9 @@
 
 import pytest
 
-from app import catalog, listings, pipeline, service
-from app.models import Criteria
+from app import catalog, listings, service
 from app.schema import ApiError, Refresh, SearchQuery, SellerType, SortBy, VehicleType
+from app.sources import olx
 from app.sources import standvirtual as sv
 from app.sources.http import NotFound, NotListed, SourceError
 from tests.conftest import (
@@ -19,6 +19,12 @@ from tests.conftest import (
 )
 
 CAR, MOTO = VehicleType.car, VehicleType.motorcycle
+
+
+@pytest.fixture(autouse=True)
+def two_sites(monkeypatch):
+    """OLX and Standvirtual only: more sites would just be noise here."""
+    monkeypatch.setattr(service, "SOURCES", {olx.NAME: olx, sv.NAME: sv})
 
 
 # ---------------------------------------------------------------- one ad
@@ -45,6 +51,11 @@ def test_full_ad():
     assert item.price.negotiable is False and item.seller.type is SellerType.private
     assert item.location.city == "Oeiras"
     assert item.dates.published_at.isoformat() == "2026-11-04T13:26:25+00:00"  # not when it was last bumped
+
+
+@pytest.mark.parametrize("theirs, ours", [("PRIVATE", "private"), ("PROFESSIONAL", "dealer"), ("STAND", "dealer")])
+def test_seller_type_of_a_full_ad(theirs, ours):
+    assert sv.parse_ad(sv_ad(seller={"type": theirs}), CAR).seller.type == ours
 
 
 def test_motorcycle_has_an_exact_engine_size():
@@ -148,7 +159,7 @@ def test_not_on_this_site():
 def test_model_with_a_version_says_how_to_search_for_it():
     with pytest.raises(ApiError) as error:
         service.find(SearchQuery(vehicle_type="motorcycle", brand="yamaha", model="Tracer 700"))
-    assert "model='Tracer' with text='700'" in error.value.message
+    assert "model='Tracer' com text='700'" in error.value.message
 
 
 # ---------------------------------------------------------------- requests
@@ -267,7 +278,7 @@ def test_brand_or_model_of_one_site_only(fake_sites):
     fake_sites.pages = {"standvirtual.com": sv_search_page([sv_card(1, "moto")], tracer)}
     result = service.search(SearchQuery(vehicle_type="motorcycle", brand="yamaha", model="tracer"))
     assert [i.id for i in result.results] == ["standvirtual:1"]
-    assert "OLX does not list the model 'tracer'" in result.meta.warnings[0] and "text=" in result.meta.warnings[0]
+    assert "A OLX não tem o modelo 'tracer'" in result.meta.warnings[0] and "text=" in result.meta.warnings[0]
 
 
 def test_brand_not_on_the_only_site_asked_for_is_no_results():
@@ -329,8 +340,8 @@ def test_sold_ad_is_marked_removed(fake_sites):
     assert service.get_listing("standvirtual:1").listing.status == "removed"
 
 
-# ---------------------------------------------------------------- saved searches
-def test_saved_searches_use_both_sites(fake_sites):
+# ---------------------------------------------------------------- both sites at once
+def test_search_uses_both_sites(fake_sites):
     fake_sites.pages = both([make_ad(1)], [sv_card(2)])
-    links = [i.link for i in pipeline.find_listings(Criteria(vehicle_type="car", brand="BMW"))]
-    assert sorted(link.split("/")[2] for link in links) == ["www.olx.pt", "www.standvirtual.com"]
+    ids = service.find(SearchQuery(vehicle_type=VehicleType.car, brand="BMW")).ids
+    assert sorted(i.split(":")[0] for i in ids) == ["olx", "standvirtual"]

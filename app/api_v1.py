@@ -22,7 +22,7 @@ from app.schema import (
     VehicleType,
 )
 
-router = APIRouter(prefix="/api/v1", tags=["vehicle market"])
+router = APIRouter(prefix="/api/v1", tags=["motoradar"])
 
 
 @router.get("/listings", summary="Search cars and motorcycles for sale")

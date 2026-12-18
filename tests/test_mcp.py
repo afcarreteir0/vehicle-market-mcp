@@ -71,3 +71,8 @@ def test_every_search_parameter_is_a_real_filter():
     """The tool's parameters are matched to SearchQuery by name, so a typo would be silently ignored."""
     tool = next(t for t in asyncio.run(build_mcp().list_tools()) if t.name == "search_vehicles")
     assert set(tool.inputSchema["properties"]) <= set(SearchQuery.model_fields)
+
+
+def test_server_identifies_itself_as_motoradar():
+    mcp = build_mcp()
+    assert mcp.name == "motoradar" and mcp.instructions.startswith("MotoRadar")

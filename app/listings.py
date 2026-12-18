@@ -5,11 +5,12 @@ The full record is kept as JSON (``data``); the other columns only exist to filt
 
 import json
 import sqlite3
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 from app import catalog, config
 from app.schema import PricePoint, SearchQuery, SourceReport, Transmission, VehicleListing, VehicleType
-from app.store import connect
 from app.textutil import fold
 
 SCHEMA = """
@@ -51,6 +52,19 @@ CREATE TABLE IF NOT EXISTS fetches (       -- what was scraped when, so it isn't
     report     TEXT NOT NULL
 );
 """
+
+
+@contextmanager
+def connect():
+    Path(config.DB_PATH).parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(config.DB_PATH)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    try:
+        with conn:  # commit on success, rollback on error
+            yield conn
+    finally:
+        conn.close()
 
 
 def init_db() -> None:
@@ -101,8 +115,18 @@ def upsert(items: list[VehicleListing]) -> None:
     with connect() as db:
         for item in items:
             old = db.execute("SELECT first_seen_at, data FROM listings WHERE id = ?", (item.id,)).fetchone()
-            if old and item.summary_only:
-                item = _merge_summary(VehicleListing.model_validate_json(old["data"]), item)
+            sort_date = item._sort_date
+            if old:
+                known = VehicleListing.model_validate_json(old["data"])
+                if item.summary_only:
+                    item = _merge_summary(known, item)
+                else:  # what PiscaPisca only says in search results
+                    if item.vehicle.registration_month is None:
+                        item.vehicle.registration_month = known.vehicle.registration_month
+                    if item.location.region is None:
+                        item.location.region = known.location.region
+                        item.location.region_slug = known.location.region_slug
+            published = item.dates.published_at or sort_date
             amount = item.price.amount
             price_changed = old is None or json.loads(old["data"])["price"]["amount"] != amount
 
@@ -126,7 +150,7 @@ def upsert(items: list[VehicleListing]) -> None:
                 "region": item.location.region_slug,
                 "city": fold(item.location.city or ""),
                 "seller_type": item.seller.type.value,
-                "published_at": item.dates.published_at and item.dates.published_at.isoformat(),
+                "published_at": published and published.isoformat(),  # exact or, failing that, good enough to sort by
                 "first_seen_at": old["first_seen_at"] if old else now,
                 "last_seen_at": now,
                 "search_text": fold(f"{item.title}\n{v.brand or ''} {v.model or ''} {v.version or ''}\n{item.description}"),

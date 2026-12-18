@@ -3,9 +3,9 @@
 import pytest
 
 from app import catalog, config, listings, service
+from app.listings import connect
 from app.schema import ApiError, Refresh, SearchQuery, VehicleType
 from app.sources.http import NotFound, SourceError
-from app.store import connect
 from tests.conftest import ad_page, make_ad, search_page, store_ads
 
 CAR, MOTO = VehicleType.car, VehicleType.motorcycle

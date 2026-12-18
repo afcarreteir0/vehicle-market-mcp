@@ -281,11 +281,11 @@ def _known_models(vehicle_type: VehicleType, brand: str, models: list[str]) -> l
     """Those of ``models`` that OLX has too. Raises NotListed if it has none of them, or not the brand."""
     item = next((b for b in CATALOG[vehicle_type.value] if b["slug"] == brand), None)
     if item is None:
-        raise NotListed(f"OLX does not list the brand '{brand}'")
+        raise NotListed(f"A OLX não tem a marca '{brand}'")
     slugs = {m["slug"] for m in item["models"]}
     known = [m for m in models if m in slugs]
     if models and not known:
-        raise NotListed(f"OLX does not list the model '{models[0]}'")
+        raise NotListed(f"A OLX não tem o modelo '{models[0]}'")
     return known
 
 

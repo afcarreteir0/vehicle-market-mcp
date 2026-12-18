@@ -1,73 +1,382 @@
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="pt-PT">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MotAlert</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MotoRadar: carros e motas usados em Portugal</title>
+    <meta name="description" content="Uma pesquisa em OLX, Standvirtual, PiscaPisca e Auto.PT. Compara preços, quilómetros e anos num só lugar." />
+    <meta name="theme-color" content="#9db8ac" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass+Mono:wght@400..600&family=Overpass:wght@400..800&display=swap" />
     <link rel="stylesheet" href="style.css" />
   </head>
-  <body>
-    <header class="top">
-      <div class="wrap bar">
-        <div class="brand"><span class="mark">M</span><span class="name">MotAlert</span></div>
-        <div id="health" class="health" title="Backend status">…</div>
+  <body data-view="start" data-vehicle="car">
+    <a class="skip" href="#main">Saltar para os resultados</a>
+
+    <header class="paint">
+      <div class="wrap">
+        <div class="bar">
+          <a class="mark" href="/" data-link aria-label="MotoRadar, página inicial"><span class="mark-eu">P</span><span class="mark-name">MotoRadar</span></a>
+          <nav aria-label="Principal">
+            <a href="/" data-nav="search" aria-current="page">Pesquisa</a>
+            <a href="/agents.html">Para agentes</a>
+          </nav>
+        </div>
+
+        <form id="search" autocomplete="off" novalidate>
+          <div class="lead">
+            <h1>Uma pesquisa em <span id="lead-sites">OLX, Standvirtual, PiscaPisca e Auto.PT</span></h1>
+            <fieldset class="types">
+              <legend class="sr">Veículo</legend>
+              <label><input type="radio" name="vehicle_type" value="car" checked /><span>Carros</span></label>
+              <label><input type="radio" name="vehicle_type" value="motorcycle" /><span>Motas</span></label>
+            </fieldset>
+          </div>
+
+          <div class="stage">
+            <!-- A pesquisa é uma matrícula: onde (azul), o quê (branco), primeira matrícula (amarelo). -->
+            <div class="plate" id="plate">
+              <label class="plate-where">
+                <span class="sr">Onde</span>
+                <svg class="stars" viewBox="-10 -10 20 20" aria-hidden="true"></svg>
+                <span class="plate-p" aria-hidden="true">P</span>
+                <span class="plate-region" id="region-text" aria-hidden="true">Todo o país</span>
+                <select name="region"><option value="">Todo o país</option></select>
+              </label>
+              <div class="plate-what" id="plate-what">
+                <div class="combo">
+                  <input id="brand" name="brand" type="text" placeholder="MARCA" aria-label="Marca" spellcheck="false" maxlength="40" />
+                </div>
+                <span class="plate-dash" aria-hidden="true"></span>
+                <div class="combo">
+                  <input id="model" name="model" type="text" placeholder="MODELO" aria-label="Modelo, opcional" spellcheck="false" maxlength="40" />
+                </div>
+              </div>
+              <label class="plate-year">
+                <span class="sr">Primeira matrícula desde</span>
+                <span class="plate-yy" id="year-text" aria-hidden="true"></span>
+                <span class="plate-yy-note" id="year-note" aria-hidden="true">qualquer ano</span>
+                <select name="year_min"><option value="">Qualquer ano</option></select>
+              </label>
+            </div>
+
+            <div class="filters" id="filters">
+              <label class="field f-basic">Preço até
+                <span class="unit" data-unit="€"><input name="price_max" inputmode="numeric" placeholder="Qualquer" data-number /></span>
+              </label>
+              <label class="field f-basic">Quilómetros até
+                <span class="unit" data-unit="km"><input name="mileage_max" inputmode="numeric" placeholder="Qualquer" data-number /></span>
+              </label>
+              <label class="field f-wide">Combustível
+                <select name="fuel"><option value="">Qualquer</option></select>
+              </label>
+              <label class="field f-wide">Caixa
+                <select name="transmission"><option value="">Qualquer</option></select>
+              </label>
+              <label class="field f-extra">Preço desde
+                <span class="unit" data-unit="€"><input name="price_min" inputmode="numeric" placeholder="Qualquer" data-number /></span>
+              </label>
+              <label class="field f-extra">Primeira matrícula até
+                <select name="year_max"><option value="">Qualquer ano</option></select>
+              </label>
+              <label class="field f-extra">Cilindrada
+                <span class="unit" data-unit="cc"><input name="cc" inputmode="numeric" placeholder="Qualquer" data-number /></span>
+              </label>
+              <label class="field f-extra">Vendedor
+                <select name="seller_type">
+                  <option value="">Qualquer</option>
+                  <option value="private">Particular</option>
+                  <option value="dealer">Profissional</option>
+                </select>
+              </label>
+              <label class="field f-extra">Cidade
+                <input name="city" type="text" placeholder="Qualquer" maxlength="60" />
+              </label>
+              <div class="go">
+                <button type="button" class="more" id="more" aria-expanded="false" aria-controls="filters">Mais filtros</button>
+                <button type="submit" class="btn" id="submit">Pesquisar em 3 sites</button>
+              </div>
+            </div>
+          </div>
+          <div id="form-error" class="form-error" role="alert" hidden></div>
+        </form>
+
       </div>
     </header>
 
-    <main class="wrap layout">
-      <section class="side">
-        <form id="search-form" class="card">
-          <h2>New search</h2>
-          <label>Vehicle
-            <select name="vehicle_type">
-              <option value="car">Car</option>
-              <option value="motorcycle">Motorcycle</option>
-            </select>
-          </label>
-          <div class="row">
-            <label>Brand * <input name="brand" required placeholder="BMW" /></label>
-            <label>Model <input name="model" placeholder="320" /></label>
-          </div>
-          <label>Location
-            <input name="location" placeholder="Lisboa" />
-          </label>
-          <div class="row">
-            <label>Min price (€) <input name="price_min" type="number" min="0" /></label>
-            <label>Max price (€) <input name="price_max" type="number" min="0" /></label>
-          </div>
-          <div class="row">
-            <label>Min year <input name="year_min" type="number" min="1900" /></label>
-            <label>Max km <input name="mileage_max" type="number" min="0" /></label>
-          </div>
-          <label>Engine size (cc)
-            <input name="cc" type="number" min="1" placeholder="e.g. 600" />
-          </label>
-          <label>Email me new ads (optional)
-            <input name="email" type="email" placeholder="you@example.com" />
-          </label>
-          <button type="submit" class="btn primary">Save search</button>
-          <p id="form-error" class="error" hidden></p>
-        </form>
+    <main id="main" class="wrap" tabindex="-1">
+      <section id="start" hidden>
+        <div class="block">
+          <h2>Começa por uma destas</h2>
+          <ul class="starters" id="starters"></ul>
+        </div>
 
-        <div class="card">
-          <h2>Saved searches</h2>
-          <ul id="searches" class="searches"></ul>
-          <p id="no-searches" class="muted">No searches yet. Create one above.</p>
+        <div class="block">
+          <h2>Como ler um anúncio aqui</h2>
+          <dl class="key">
+            <div>
+              <dt><span class="tab tab-l" aria-hidden="true">15<br />06</span><span class="sr">Etiqueta amarela, 15 sobre 06</span></dt>
+              <dd><b>Primeira matrícula em junho de 2015.</b> O ano sobre o mês, como nas antigas matrículas portuguesas.</dd>
+            </div>
+            <div>
+              <dt>142.000 km</dt>
+              <dd><b>O que o vendedor escreveu.</b> Se deixou algo de fora, aparece «não indicado» e nunca adivinhamos.</dd>
+            </div>
+            <div>
+              <dt>8.750 €</dt>
+              <dd><b>O preço pedido.</b> Sem pontuação nem selo de «bom negócio». Comparas tu, no gráfico ao lado da lista.</dd>
+            </div>
+            <div>
+              <dt>OLX <span class="key-also">+ Standvirtual</span></dt>
+              <dd><b>Um anúncio, publicado nos dois.</b> Vês só uma vez, com ligação para cada site.</dd>
+            </div>
+          </dl>
+          <p class="note">Valores de exemplo.</p>
         </div>
       </section>
 
-      <section class="main">
-        <div class="card">
-          <div class="results-head">
-            <h2 id="results-title">Results</h2>
+      <section id="results" aria-live="off" hidden>
+        <div class="results-head">
+          <div>
+            <h2 id="results-title" tabindex="-1"></h2>
+            <p id="results-sub"></p>
           </div>
-          <p id="run-message" class="muted"></p>
-          <div id="results" class="results"></div>
-          <p id="no-results" class="muted">Select a search on the left, then press <b>Run</b>.</p>
+          <div class="results-actions" id="results-actions">
+            <label class="sort">Ordenar
+              <select id="sort">
+                <option value="newest">Mais recentes primeiro</option>
+                <option value="price">Mais baratos primeiro</option>
+                <option value="km">Menos quilómetros</option>
+                <option value="year">Matrícula mais recente</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <p id="status" class="sr" role="status"></p>
+        <div id="road" class="road" aria-hidden="true">
+          <div class="road-flag"></div>
+          <div class="road-ground"></div>
+          <div class="ride" id="ride">
+            <svg class="ride-car" viewBox="0 0 240 92" focusable="false">
+              <defs>
+                <linearGradient id="car-paint" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#5a86ec" />
+                  <stop offset=".3" stop-color="#2a58c9" />
+                  <stop offset=".7" stop-color="#173f9c" />
+                  <stop offset="1" stop-color="#0a2266" />
+                </linearGradient>
+                <linearGradient id="car-glass" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#a9bccb" />
+                  <stop offset=".45" stop-color="#2b3945" />
+                  <stop offset="1" stop-color="#10171d" />
+                </linearGradient>
+                <radialGradient id="car-rim" cx=".38" cy=".33" r=".85">
+                  <stop offset="0" stop-color="#f4f6f8" />
+                  <stop offset="1" stop-color="#848f98" />
+                </radialGradient>
+                <radialGradient id="car-light" cx=".3" cy=".4" r=".9">
+                  <stop offset="0" stop-color="#ffffff" />
+                  <stop offset=".6" stop-color="#e3ebf1" />
+                  <stop offset="1" stop-color="#a9b7c2" />
+                </radialGradient>
+                <radialGradient id="car-shade" cx=".5" cy=".5" r=".5">
+                  <stop offset="0" stop-color="#000" stop-opacity=".5" />
+                  <stop offset="1" stop-color="#000" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+              <ellipse cx="124" cy="87" rx="118" ry="5" fill="url(#car-shade)" />
+              <path d="M37 71A20 20 0 0 1 77 71ZM173 71A20 20 0 0 1 213 71Z" fill="#07090c" />
+              <g transform="translate(57 71)">
+                <circle r="16" fill="#101316" />
+                <circle r="14" fill="none" stroke="#2d3339" stroke-width="1" />
+                <g class="wheel">
+                  <circle r="11.5" fill="url(#car-rim)" />
+                  <g fill="#161a1f">
+                    <circle cx="0" cy="-7.2" r="2.8" transform="rotate(36)" /><circle cx="0" cy="-7.2" r="2.8" transform="rotate(108)" />
+                    <circle cx="0" cy="-7.2" r="2.8" transform="rotate(180)" /><circle cx="0" cy="-7.2" r="2.8" transform="rotate(252)" />
+                    <circle cx="0" cy="-7.2" r="2.8" transform="rotate(324)" />
+                  </g>
+                  <circle r="3.2" fill="#56606a" /><circle r="1.2" fill="#c7ced4" />
+                </g>
+              </g>
+              <g transform="translate(193 71)">
+                <circle r="16" fill="#101316" />
+                <circle r="14" fill="none" stroke="#2d3339" stroke-width="1" />
+                <g class="wheel">
+                  <circle r="11.5" fill="url(#car-rim)" />
+                  <g fill="#161a1f">
+                    <circle cx="0" cy="-7.2" r="2.8" transform="rotate(36)" /><circle cx="0" cy="-7.2" r="2.8" transform="rotate(108)" />
+                    <circle cx="0" cy="-7.2" r="2.8" transform="rotate(180)" /><circle cx="0" cy="-7.2" r="2.8" transform="rotate(252)" />
+                    <circle cx="0" cy="-7.2" r="2.8" transform="rotate(324)" />
+                  </g>
+                  <circle r="3.2" fill="#56606a" /><circle r="1.2" fill="#c7ced4" />
+                </g>
+              </g>
+              <g class="ride-body">
+                <path d="M14 71L12 58Q12 49 21 47L58 42Q65 41 71 34L89 22Q93 20 99 20L139 20Q147 20 153 25L177 42L215 47Q231 50 234 60L234 67Q234 71 230 71L213 71A20 20 0 0 0 173 71L77 71A20 20 0 0 0 37 71Z" fill="url(#car-paint)" />
+                <path d="M77 66H173V71H77Z" fill="#0b0f14" opacity=".85" />
+                <path d="M14 66L14 71L37 71L37 66ZM213 66V71H231Q234 71 234 67V66Z" fill="#0b0f14" opacity=".6" />
+                <path d="M74 40L92 26.5Q94.5 24.5 99 24.5H108V40ZM114 24.5H139Q144.5 24.5 148.5 28L164 40H114Z" fill="url(#car-glass)" />
+                <path d="M96 40L108 25V40ZM128 40L139 24.5H142L131 40Z" fill="#fff" opacity=".16" />
+                <rect x="108" y="24.5" width="6" height="15.5" fill="#0b1015" />
+                <path d="M71 41.5L166 41.5" stroke="#d3dce2" stroke-width="1" />
+                <path d="M111 41.5V67M160 42.5V67M72 42.5L70 56" stroke="#000" stroke-opacity=".38" stroke-width=".9" fill="none" />
+                <path d="M22 53Q110 46 227 55" stroke="#fff" stroke-opacity=".3" stroke-width="1.1" fill="none" />
+                <path d="M23 59Q110 53 228 61" stroke="#000" stroke-opacity=".18" stroke-width="1" fill="none" />
+                <path d="M90 21.4Q94 20 99 20L139 20" stroke="#fff" stroke-opacity=".55" stroke-width="1" fill="none" />
+                <rect x="121" y="46.5" width="11" height="2.4" rx="1.2" fill="#0d2a80" stroke="#fff" stroke-opacity=".4" stroke-width=".5" />
+                <rect x="84" y="46.5" width="11" height="2.4" rx="1.2" fill="#0d2a80" stroke="#fff" stroke-opacity=".4" stroke-width=".5" />
+                <path d="M152 38Q160 36 164 39L162 44L152 43Z" fill="#12308a" />
+                <path d="M221 49.5L232 53Q235.5 55 234 59L224 56.5Z" fill="url(#car-light)" />
+                <path d="M224 52.5L233 55.5" stroke="#fff" stroke-width="1.2" />
+                <path d="M224 63H234V67Q234 69 231 69H226Z" fill="#090c10" />
+                <path d="M12 51.5L12 59L19 58L20 50.5Z" fill="#c4101c" />
+                <path d="M13 53L18 52.5" stroke="#ff8a8a" stroke-width="1" />
+                <rect x="11.5" y="63" width="4" height="2.4" rx="1" fill="#d9dde0" />
+              </g>
+            </svg>
+            <svg class="ride-moto" viewBox="0 -16 240 156" focusable="false">
+              <defs>
+                <linearGradient id="moto-paint" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#5f8bee" />
+                  <stop offset=".45" stop-color="#2655c8" />
+                  <stop offset="1" stop-color="#0d2670" />
+                </linearGradient>
+                <linearGradient id="moto-engine" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#4f5861" />
+                  <stop offset="1" stop-color="#171b20" />
+                </linearGradient>
+                <linearGradient id="moto-suit" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#2d353e" />
+                  <stop offset="1" stop-color="#14181d" />
+                </linearGradient>
+                <radialGradient id="moto-helmet" cx=".35" cy=".3" r=".9">
+                  <stop offset="0" stop-color="#ffffff" />
+                  <stop offset="1" stop-color="#b3bfc8" />
+                </radialGradient>
+                <radialGradient id="moto-light" cx=".3" cy=".4" r=".9">
+                  <stop offset="0" stop-color="#ffffff" />
+                  <stop offset="1" stop-color="#a5b4c0" />
+                </radialGradient>
+                <radialGradient id="moto-shade" cx=".5" cy=".5" r=".5">
+                  <stop offset="0" stop-color="#000" stop-opacity=".5" />
+                  <stop offset="1" stop-color="#000" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+              <ellipse cx="116" cy="135" rx="112" ry="5" fill="url(#moto-shade)" />
+              <g transform="translate(48 106)">
+                <circle r="29" fill="#0d1013" />
+                <circle r="25.5" fill="none" stroke="#272d33" stroke-width="1" />
+                <g class="wheel">
+                  <circle r="21" fill="none" stroke="#c4ccd2" stroke-width="3.2" />
+                  <path d="M-20 0H20M-10 -17.3L10 17.3M-10 17.3L10 -17.3" stroke="#8d98a1" stroke-width="2.4" />
+                  <circle r="5" fill="#2a3138" /><circle r="1.8" fill="#aeb7bf" />
+                </g>
+                <circle r="11" fill="none" stroke="#8f99a1" stroke-width="2" opacity=".8" />
+              </g>
+              <g transform="translate(180 106)">
+                <circle r="29" fill="#0d1013" />
+                <circle r="25.5" fill="none" stroke="#272d33" stroke-width="1" />
+                <g class="wheel">
+                  <circle r="21" fill="none" stroke="#c4ccd2" stroke-width="3.2" />
+                  <path d="M-20 0H20M-10 -17.3L10 17.3M-10 17.3L10 -17.3" stroke="#8d98a1" stroke-width="2.4" />
+                  <circle r="5" fill="#2a3138" /><circle r="1.8" fill="#aeb7bf" />
+                </g>
+                <circle r="15" fill="none" stroke="#a9b2ba" stroke-width="2.6" />
+                <path d="M7 -12.5Q16 -9 16 -1L11.5 1Q11.5 -5 5.5 -8Z" fill="#14181c" />
+              </g>
+              <g class="ride-body">
+                <path d="M48 106L98 92" stroke="#1f252b" stroke-width="6.5" stroke-linecap="round" />
+                <path d="M152 88Q141 108 112 104L90 99" stroke="#aab3ba" stroke-width="5" fill="none" stroke-linecap="round" />
+                <path d="M94 98L45 83" stroke="#7b8691" stroke-width="11" stroke-linecap="round" />
+                <path d="M93 94.5L46 79.5" stroke="#d3dadf" stroke-width="3" stroke-linecap="round" />
+                <circle cx="42" cy="82" r="5.4" fill="#14181c" />
+                <path d="M160 50L120 67M160 50L74 56M99 92L122 70" stroke="#2a3036" stroke-width="3.5" stroke-linecap="round" />
+                <path d="M104 66L150 64L157 92Q140 103 118 101L104 97Z" fill="url(#moto-engine)" />
+                <path d="M117 56L146 54L150 66L112 68Z" fill="#2d343b" />
+                <path d="M119 58.5L147 56.5M118 62L149 60" stroke="#7a848d" stroke-width="1" opacity=".8" />
+                <circle cx="128" cy="86" r="9" fill="#5d666f" stroke="#2a3036" stroke-width="1.5" />
+                <circle cx="128" cy="86" r="3.4" fill="#2a3036" />
+                <rect x="150" y="64" width="8" height="22" rx="2" fill="#14181c" />
+                <path d="M31 47Q46 41 68 49L102 53L100 62L47 62Q35 60 31 54Z" fill="url(#moto-paint)" />
+                <path d="M30 46L32 54" stroke="#d11a26" stroke-width="3" stroke-linecap="round" />
+                <path d="M64 52L100 54L98 59L62 58Z" fill="#12161a" />
+                <path d="M98 52Q103 38 128 37Q149 37 158 51L151 61Q126 58 100 63Z" fill="url(#moto-paint)" />
+                <path d="M106 45Q128 34 151 45" stroke="#fff" stroke-opacity=".5" stroke-width="1.5" fill="none" />
+                <path d="M112 60Q134 56 150 59" stroke="#000" stroke-opacity=".2" stroke-width="1.5" fill="none" />
+                <path d="M180 106L160 50" stroke="#bcc4cb" stroke-width="5.5" stroke-linecap="round" />
+                <path d="M180 106L174 88" stroke="#15191d" stroke-width="7.5" stroke-linecap="round" />
+                <circle cx="159.5" cy="50" r="5" fill="#2b3238" />
+                <path d="M158 80Q180 70 206 80L205 84Q180 76 160 85Z" fill="url(#moto-paint)" />
+                <path d="M159 47Q168 36 182 43L187 51Q180 58 165 58Z" fill="url(#moto-light)" stroke="#2a3138" stroke-width="1.4" />
+                <circle cx="177" cy="50" r="4.6" fill="#f6dc7a" opacity=".85" />
+                <path d="M156 47Q161 36 172 37L168 45Z" fill="url(#moto-paint)" />
+                <path d="M160 46Q166 30 177 36L167 46Z" fill="#9cc2d8" opacity=".5" />
+                <path d="M160 49L150 41" stroke="#15181c" stroke-width="4.5" stroke-linecap="round" />
+                <circle cx="149" cy="40" r="3.6" fill="#0c0e10" />
+                <path d="M153 41L151 30" stroke="#15181c" stroke-width="2" stroke-linecap="round" />
+                <ellipse cx="151" cy="28" rx="5" ry="3.2" fill="#15181c" />
+                <path d="M92 52L124 62" stroke="#242b32" stroke-width="13" stroke-linecap="round" />
+                <path d="M124 62L106 90" stroke="#242b32" stroke-width="9.5" stroke-linecap="round" />
+                <path d="M106 91L119 93" stroke="#0d1013" stroke-width="8" stroke-linecap="round" />
+                <path d="M92 50L118 16" stroke="url(#moto-suit)" stroke-width="17" stroke-linecap="round" />
+                <path d="M95 42L113 18" stroke="#2a58c9" stroke-width="3.5" stroke-linecap="round" />
+                <path d="M119 17L132 38L151 39" stroke="#222a31" stroke-width="8.5" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+                <circle cx="151.5" cy="39" r="4.8" fill="#0c0e10" />
+                <path d="M120 11L126 5" stroke="#222a31" stroke-width="8" stroke-linecap="round" />
+                <ellipse cx="129" cy="0" rx="13" ry="11.5" transform="rotate(-8 129 0)" fill="url(#moto-helmet)" />
+                <path d="M132 -6Q143.5 -3 142.5 5L131 5Z" fill="#17212b" />
+                <path d="M135 -3.5Q140 -2 140.5 1.5" stroke="#fff" stroke-opacity=".55" stroke-width="1.2" fill="none" />
+                <path d="M118 -5Q127 -12 138 -8" stroke="#2a58c9" stroke-width="3" fill="none" stroke-linecap="round" />
+              </g>
+            </svg>
+          </div>
+        </div>
+        <ul id="reads" class="reads"></ul>
+        <div id="notes" class="notes" hidden></div>
+
+        <div id="empty" class="empty" hidden></div>
+        <div class="bench" id="bench">
+          <div class="ledger-col">
+            <div id="range" class="range" hidden></div>
+            <div id="ledger"></div>
+            <button type="button" class="btn btn-quiet" id="show-more" hidden></button>
+          </div>
+          <aside class="side">
+            <details class="plot-box" id="plot-box" open>
+              <summary><h3>Preço pedido por quilómetros</h3></summary>
+              <div id="plot" class="plot"></div>
+              <div id="plot-read" class="plot-read"></div>
+            </details>
+            <div class="as-api" id="as-api">
+              <h3>Esta pesquisa, para o teu agente</h3>
+              <pre><code id="as-api-url"></code></pre>
+              <div class="as-api-actions">
+                <button type="button" class="linkish" id="as-api-copy">Copiar pedido</button>
+                <a href="/agents.html">Ligar por MCP</a>
+              </div>
+            </div>
+          </aside>
         </div>
       </section>
+
     </main>
 
+    <footer class="foot">
+      <div class="wrap">
+        <p>Cada anúncio abre no site onde foi publicado. Os nomes e os telefones dos vendedores não são guardados.</p>
+        <p><a href="/agents.html">Para agentes</a> <a href="/docs">Referência da API</a></p>
+      </div>
+    </footer>
+
+    <dialog id="ad" class="ad" aria-labelledby="ad-title"></dialog>
+
+    <script src="lib.js"></script>
+    <script src="plate.js"></script>
+    <script src="plot.js"></script>
+    <script src="road.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

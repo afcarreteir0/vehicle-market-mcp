@@ -78,6 +78,7 @@ SELLER_TYPE = {
     "ProfessionalSeller": SellerType.dealer,  # in results pages
     "PrivateSeller": SellerType.private,
     "PROFESSIONAL": SellerType.dealer,  # in ad pages
+    "STAND": SellerType.dealer,
     "PRIVATE": SellerType.private,
 }
 SORT = {
@@ -385,12 +386,12 @@ def build_url(
     if q.brand:
         brand = brand_names(vehicle_type, q.brand)
         if brand is None:
-            raise NotListed(f"Standvirtual does not list the brand '{q.brand}'")
+            raise NotListed(f"A Standvirtual não tem a marca '{q.brand}'")
         path.append(brand.their_slug)
         if q.model:
             model = brand.their_model.get(q.model)
             if model is None:
-                raise NotListed(f"Standvirtual does not list the model '{q.model}'")
+                raise NotListed(f"A Standvirtual não tem o modelo '{q.model}'")
             if brand.is_family(model):  # the site calls "Série 3" an engine code, and 320 a model
                 params["search[filter_enum_engine_code]"] = model
             else:

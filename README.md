@@ -1,16 +1,18 @@
-# Vehicle Market (MotAlert)
+# MotoRadar
 
-Second-hand **cars and motorcycles** in Portugal, collected from OLX and Standvirtual and served as clean JSON
-for AI agents, over a **REST API** and **MCP**. It also has a small web page for saved searches with email alerts.
+Second-hand **cars and motorcycles** in Portugal, collected from OLX, Standvirtual, PiscaPisca (cars only) and Auto.PT and served as clean JSON
+for AI agents, over a **REST API** and **MCP**. It also has a web page to search and compare
+ads, and one for people who connect an agent.
 
 ```
                  AI agent ── MCP  /mcp ────┐
- apps ── REST  /api/v1/listings ───────────┤►  service.py  ──►  OLX + Standvirtual (only if our copy is older than 15 min)
- web page ── saved searches + email ───────┘        │
+ apps ── REST  /api/v1/listings ───────────┤►  service.py  ──►  OLX + Standvirtual + PiscaPisca + Auto.PT (only if our copy is older than 15 min)
+ web page ─────────────────────────────────────┘        │
                                                     └──►  SQLite: every ad, price history
 ```
 
 - [docs/API.md](docs/API.md): the JSON, filters, errors
+- [docs/DESIGN.md](docs/DESIGN.md): the web page's design, and why
 - [docs/PLAN.md](docs/PLAN.md): roadmap (next: users / tokens) and constraints
 
 ## Quick start
@@ -26,6 +28,7 @@ uvicorn app.main:app --reload
 | | |
 |---|---|
 | Web page | <http://localhost:8000> |
+| For agents: try a request, connect | <http://localhost:8000/agents.html> |
 | API, try it in the browser | <http://localhost:8000/docs> |
 | MCP | `http://localhost:8000/mcp` |
 
@@ -36,7 +39,7 @@ uvicorn app.main:app --reload
 Claude Code, with the server running:
 
 ```powershell
-claude mcp add --transport http vehicle-market http://localhost:8000/mcp
+claude mcp add --transport http motoradar http://localhost:8000/mcp
 ```
 
 Then ask: *"Find diesel Golfs under 12 000 € near Porto"*.
@@ -47,8 +50,6 @@ To try the MCP tools without an agent: `python -m scripts.try_mcp`
 
 | Variable | What it does |
 |---|---|
-| `SMTP_HOST` / `SMTP_PORT` / `SMTP_PASSWORD` / `SMTP_FROM_EMAIL` | Email. Gmail: `smtp.gmail.com` / `587` / an **App Password** / your address. |
-| `AUTO_RUN_HOURS` | `0` = saved searches run only when you press **Run**. `24` = also daily. |
 | `SCRAPE_PAGES`, `SCRAPE_DELAY_SECONDS` | Pages read per search and site (3), pause between requests to the same site (1 s). |
 | `CACHE_TTL_MINUTES`, `MAX_AGE_HOURS` | Don't scrape the same search again within (15 min); hide ads not seen for (24 h). |
 | `DB_PATH` | SQLite file (`data/motodeals.db`). |
@@ -61,13 +62,16 @@ app/
   service.py      search / one ad: what the product does
   api_v1.py       REST routes         (thin, calls service.py)
   mcp_server.py   MCP tools           (thin, calls service.py)
-  sources/        olx.py, standvirtual.py: read a site and convert it to schema.py
+  sources/        olx.py, standvirtual.py, piscapisca.py, autopt.py: read a site and convert it to schema.py
   catalog.py      brand / model / region names -> slugs, with suggestions on typos
   textutil.py     text helpers, removal of phone numbers
   listings.py     SQLite: ads and price history
   main.py         FastAPI app
-  pipeline.py, emailer.py, store.py, models.py    saved searches for the web page
-static/           web page (app.ts -> app.js: `npm install`, `npm run build`)
+static/           web page (*.ts -> *.js: `npm install`, `npm run build`)
+  plate.ts        the search form, drawn as a number plate
+  plot.ts         price by mileage chart
+  app.ts          searching, the list, one ad
+  agents.ts       the page for people who connect an agent
 scripts/          try_mcp.py, refresh_catalog.py
 tests/            no network needed
 ```
@@ -80,5 +84,5 @@ pytest -q
 
 ## If a site changes
 
-- **Page layout:** you get a clear error or warning (never "0 results"). Fix `app/sources/olx.py` / `standvirtual.py`.
+- **Page layout:** you get a clear error or warning (never "0 results"). Fix `app/sources/olx.py` / `standvirtual.py` / `piscapisca.py` / `autopt.py`.
 - **New brands / models:** `python -m scripts.refresh_catalog`

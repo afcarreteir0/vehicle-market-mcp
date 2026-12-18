@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MotoRadar para agentes de IA: o mercado português de usados por MCP e REST</title>
+    <meta name="description" content="Carros e motas à venda na OLX, Standvirtual, PiscaPisca e Auto.PT, num só formato JSON. Por MCP ou REST." />
+    <meta name="theme-color" content="#9db8ac" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass+Mono:wght@400..600&family=Overpass:wght@400..800&display=swap" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="agents.css" />
+  </head>
+  <body data-view="agents" data-vehicle="car">
+    <a class="skip" href="#main">Saltar para o conteúdo</a>
+    <header class="paint">
+      <div class="wrap">
+        <div class="bar">
+          <a class="mark" href="/" aria-label="MotoRadar, página inicial"><span class="mark-eu">P</span><span class="mark-name">MotoRadar</span></a>
+          <nav aria-label="Principal">
+            <a href="/">Pesquisa</a>
+            <a href="/agents.html" aria-current="page">Para agentes</a>
+          </nav>
+        </div>
+        <div class="pitch">
+          <h1>Deixa o teu agente pesquisar carros e motas usados em Portugal</h1>
+          <p>A OLX, a Standvirtual, a PiscaPisca e a Auto.PT descrevem cada carro à sua maneira. O MotoRadar lê as quatro e responde num só formato JSON, por MCP ou REST.</p>
+        </div>
+      </div>
+    </header>
+
+    <main id="main" class="wrap" tabindex="-1">
+      <section class="run" aria-labelledby="run-title">
+        <div class="run-ask">
+          <h2 id="run-title">Executa um pedido real</h2>
+          <p>Escolhe uma matrícula. Chama a API deste servidor e o que volta é em direto.</p>
+          <div class="run-picks" id="picks" role="radiogroup" aria-label="Pedido a executar"></div>
+          <h3>O que um agente chama</h3>
+          <pre><code id="call"></code></pre>
+          <div class="run-go">
+            <button type="button" class="btn" id="run">Executar</button>
+            <button type="button" class="linkish" id="copy-curl">Copiar como curl</button>
+          </div>
+        </div>
+        <div class="run-answer">
+          <p class="run-state" id="run-state" role="status">Ainda nada executado. A primeira execução de uma pesquisa lê os sites em direto, por isso pode demorar vários segundos.</p>
+          <pre tabindex="0" aria-label="Resposta"><code id="answer"></code></pre>
+        </div>
+      </section>
+
+      <section class="connect" aria-labelledby="connect-title">
+        <h2 id="connect-title">Liga-o</h2>
+        <dl class="lines">
+          <div>
+            <dt>Claude Code</dt>
+            <dd><pre><code id="cmd-claude"></code></pre><button type="button" class="linkish" data-copy="cmd-claude">Copiar</button></dd>
+          </div>
+          <div>
+            <dt>Qualquer cliente MCP, por HTTP</dt>
+            <dd><pre><code id="cmd-mcp"></code></pre><button type="button" class="linkish" data-copy="cmd-mcp">Copiar</button></dd>
+          </div>
+          <div>
+            <dt>Qualquer cliente MCP, por stdio</dt>
+            <dd><pre><code id="cmd-stdio">python -m app.mcp_server</code></pre><button type="button" class="linkish" data-copy="cmd-stdio">Copiar</button></dd>
+          </div>
+          <div>
+            <dt>REST</dt>
+            <dd><pre><code id="cmd-rest"></code></pre><a href="/docs">Experimentar todos os endpoints</a></dd>
+          </div>
+        </dl>
+        <p>Depois pede: «Procura Golfs a gasóleo por menos de 12.000 € perto do Porto.»</p>
+      </section>
+
+      <section aria-labelledby="tools-title">
+        <h2 id="tools-title">Cinco ferramentas, todas só de leitura</h2>
+        <dl class="lines">
+          <div><dt><code>search_vehicles</code></dt><dd>Anúncios que cumprem até 19 filtros, os mais recentes primeiro por defeito. As descrições vêm abreviadas.</dd></div>
+          <div><dt><code>get_vehicle</code></dt><dd>Um anúncio completo: texto inteiro, todas as fotos, histórico de preço e se ainda está online.</dd></div>
+          <div><dt><code>list_brands</code></dt><dd>Marcas pesquisáveis, para carros ou para motas.</dd></div>
+          <div><dt><code>list_models</code></dt><dd>Modelos de uma marca.</dd></div>
+          <div><dt><code>list_filters</code></dt><dd>Valores permitidos dos outros filtros: combustíveis, carroçarias, distritos.</dd></div>
+        </dl>
+      </section>
+
+      <section aria-labelledby="rules-title">
+        <h2 id="rules-title">Com o que um agente pode contar</h2>
+        <dl class="lines">
+          <div><dt>O formato nunca muda</dt><dd>Um valor que o vendedor omitiu é <code>null</code>, nunca uma chave em falta. As unidades estão no nome: <code>mileage_km</code>, <code>power_hp</code>.</dd></div>
+          <div><dt>Um erro de escrita é um erro</dt><dd>«Renalt» responde com <code>unknown_brand</code> e sugestões. Nunca parece «nenhum anúncio encontrado».</dd></div>
+          <div><dt>Diz quanto leu</dt><dd>Cada resposta indica as páginas lidas por site. <code>complete: false</code> significa que o site tem mais.</dd></div>
+          <div><dt>Só o que o anúncio diz</dt><dd>Sem pontuação nem avaliação do preço. Preços de enchimento e erros de escrita seguem tal como estão.</dd></div>
+          <div><dt>Sem dados do vendedor</dt><dd>Nomes, matrículas, VIN e moradas são descartados na leitura. Telefones e emails são retirados do texto.</dd></div>
+        </dl>
+      </section>
+
+      <section class="today" aria-labelledby="today-title">
+        <h2 id="today-title">Em que ponto está hoje</h2>
+        <p>O MotoRadar corre na tua própria máquina e ainda não tem contas, chaves nem limites. Até ter, mantém o servidor fora da internet pública. Chaves de API e quotas são o passo seguinte, e não há preço a mostrar antes disso.</p>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap">
+        <p>Cada anúncio abre no site onde foi publicado. Os nomes e os telefones dos vendedores não são guardados.</p>
+        <p><a href="/">Pesquisa</a> <a href="/docs">Referência da API</a></p>
+      </div>
+    </footer>
+
+    <script src="lib.js"></script>
+    <script src="agents.js"></script>
+  </body>
+</html>

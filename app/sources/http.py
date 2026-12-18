@@ -12,7 +12,7 @@ from app import config
 
 logger = logging.getLogger(__name__)
 
-USER_AGENT = "Mozilla/5.0 (compatible; MotoDeals/1.0)"  # says who we are: don't pretend to be a browser
+USER_AGENT = "Mozilla/5.0 (compatible; MotoRadar/1.0)"  # says who we are: don't pretend to be a browser
 
 
 def _new_session() -> requests.Session:
@@ -63,7 +63,7 @@ def get(url: str) -> str:
             site.last_request = time.monotonic()
         if response is not None:
             if response.status_code in (404, 410):
-                raise NotFound(f"Page not found: {url}")
+                raise NotFound(f"Página não encontrada: {url}")
             if response.ok:
                 response.encoding = "utf-8"
                 return response.text
@@ -71,4 +71,4 @@ def get(url: str) -> str:
             if response.status_code < 500:  # 403 / 429: we are being told to stop, so stop
                 break
         logger.warning("GET %s failed (attempt %d): %s", url, attempt, problem)
-    raise SourceError(f"Could not read {url}: {problem}")
+    raise SourceError(f"Não foi possível ler {url}: {problem}")
