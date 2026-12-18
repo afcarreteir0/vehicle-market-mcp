@@ -159,177 +159,191 @@
           <div class="road-flag"></div>
           <div class="road-ground"></div>
           <div class="ride" id="ride">
-            <svg class="ride-car" viewBox="0 0 240 92" focusable="false">
+            <svg class="ride-car" viewBox="0 0 320 96" focusable="false">
               <defs>
-                <linearGradient id="car-paint" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#5a86ec" />
-                  <stop offset=".3" stop-color="#2a58c9" />
-                  <stop offset=".7" stop-color="#173f9c" />
-                  <stop offset="1" stop-color="#0a2266" />
+                <linearGradient id="gt-coat" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#18383b"/>
+                  <stop offset="10%" stop-color="#759491"/>
+                  <stop offset="38%" stop-color="#164441"/>
+                  <stop offset="46%" stop-color="#51877c"/>
+                  <stop offset="52%" stop-color="#a7c7b9"/>
+                  <stop offset="57%" stop-color="#528d81"/>
+                  <stop offset="69%" stop-color="#124944"/>
+                  <stop offset="86%" stop-color="#0a2728"/>
+                  <stop offset="97%" stop-color="#25524f"/>
+                  <stop offset="100%" stop-color="#0e2225"/>
                 </linearGradient>
-                <linearGradient id="car-glass" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stop-color="#a9bccb" />
-                  <stop offset=".45" stop-color="#2b3945" />
-                  <stop offset="1" stop-color="#10171d" />
+                <linearGradient id="gt-glass" x2="90%" y2="40%">
+                  <stop offset="0%" stop-color="#122630"/>
+                  <stop offset="42%" stop-color="#54717b"/>
+                  <stop offset="46%" stop-color="#314953"/>
+                  <stop offset="92%" stop-color="#0b1720"/>
                 </linearGradient>
-                <radialGradient id="car-rim" cx=".38" cy=".33" r=".85">
-                  <stop offset="0" stop-color="#f4f6f8" />
-                  <stop offset="1" stop-color="#848f98" />
-                </radialGradient>
-                <radialGradient id="car-light" cx=".3" cy=".4" r=".9">
-                  <stop offset="0" stop-color="#ffffff" />
-                  <stop offset=".6" stop-color="#e3ebf1" />
-                  <stop offset="1" stop-color="#a9b7c2" />
-                </radialGradient>
-                <radialGradient id="car-shade" cx=".5" cy=".5" r=".5">
-                  <stop offset="0" stop-color="#000" stop-opacity=".5" />
-                  <stop offset="1" stop-color="#000" stop-opacity="0" />
-                </radialGradient>
+                <linearGradient id="gt-fade" x1="-225" x2="0" y1="0" y2="0" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#f56145" stop-opacity="0"/>
+                  <stop offset=".68" stop-color="#f84b32" stop-opacity=".55"/>
+                  <stop offset="1" stop-color="#fa271a"/>
+                </linearGradient>
+                <g id="gt-tyre">
+                  <circle r="22" fill="#12171b"/>
+                  <circle r="20.5" stroke="#333a40" fill="none"/>
+                  <circle r="17.5" fill="#0b1014" stroke="#a3aeb1" stroke-width="1.2"/>
+                  <circle r="12" fill="#474e52" stroke="#798389"/>
+                  <circle r="10" stroke="#11181b" stroke-dasharray="1 3" fill="none" stroke-width="1.6"/>
+                  <path d="M-12-7Q-16 0-12 7L-8 5V-5Z" fill="#db592b"/>
+                </g>
+                <path id="gt-spoke" d="M-2 1L-4-16.5L.5-17L1.5-7L5-15.5L6-15.5L2 1Z" fill="#d9e1e3"/>
+                <g id="gt-hub">
+                  <use href="#gt-spoke" transform="rotate(0)"/><use href="#gt-spoke" transform="rotate(72)"/><use href="#gt-spoke" transform="rotate(144)"/><use href="#gt-spoke" transform="rotate(216)"/><use href="#gt-spoke" transform="rotate(288)"/>
+                  <circle r="17" stroke="#fff" fill="none" stroke-width="2" stroke-dasharray="27 80"/>
+                  <path d="M-1-17H3L2-13H-1Z" fill="#ffffff"/>
+                  <circle r="4.3" fill="#151f24" stroke="#bfcbd1" stroke-width="1.5"/>
+                  <circle r="1.5" fill="#a5b1b7"/>
+                </g>
               </defs>
-              <ellipse cx="124" cy="87" rx="118" ry="5" fill="url(#car-shade)" />
-              <path d="M37 71A20 20 0 0 1 77 71ZM173 71A20 20 0 0 1 213 71Z" fill="#07090c" />
-              <g transform="translate(57 71)">
-                <circle r="16" fill="#101316" />
-                <circle r="14" fill="none" stroke="#2d3339" stroke-width="1" />
-                <g class="wheel">
-                  <circle r="11.5" fill="url(#car-rim)" />
-                  <g fill="#161a1f">
-                    <circle cx="0" cy="-7.2" r="2.8" transform="rotate(36)" /><circle cx="0" cy="-7.2" r="2.8" transform="rotate(108)" />
-                    <circle cx="0" cy="-7.2" r="2.8" transform="rotate(180)" /><circle cx="0" cy="-7.2" r="2.8" transform="rotate(252)" />
-                    <circle cx="0" cy="-7.2" r="2.8" transform="rotate(324)" />
-                  </g>
-                  <circle r="3.2" fill="#56606a" /><circle r="1.2" fill="#c7ced4" />
+              <ellipse cx="160" cy="92" rx="151" ry="3" fill="#112129" opacity=".17"/>
+              <g transform="translate(12 47)">
+                <g class="wake">
+                  <path d="M0-2H-222L0 3Z" fill="url(#gt-fade)" opacity=".34"/>
+                  <path d="M0 0H-250" stroke="url(#gt-fade)" stroke-width="1.8"/>
+                  <path d="M-10 5H-137" stroke="url(#gt-fade)" stroke-width="1.1"/>
+                  <path class="glint" d="M-17 0h-54m-22 5h-32" stroke="#fff" stroke-width="1.1"/>
                 </g>
               </g>
-              <g transform="translate(193 71)">
-                <circle r="16" fill="#101316" />
-                <circle r="14" fill="none" stroke="#2d3339" stroke-width="1" />
-                <g class="wheel">
-                  <circle r="11.5" fill="url(#car-rim)" />
-                  <g fill="#161a1f">
-                    <circle cx="0" cy="-7.2" r="2.8" transform="rotate(36)" /><circle cx="0" cy="-7.2" r="2.8" transform="rotate(108)" />
-                    <circle cx="0" cy="-7.2" r="2.8" transform="rotate(180)" /><circle cx="0" cy="-7.2" r="2.8" transform="rotate(252)" />
-                    <circle cx="0" cy="-7.2" r="2.8" transform="rotate(324)" />
-                  </g>
-                  <circle r="3.2" fill="#56606a" /><circle r="1.2" fill="#c7ced4" />
-                </g>
+              <path d="M20 70L50 44H268L295 69L281 77H38Z" fill="#0a1116"/>
+              <g transform="translate(66 72) scale(1.0000)">
+                <use href="#gt-tyre"/>
+                <g class="wheel"><use href="#gt-hub"/></g>
+              </g>
+              <g transform="translate(252 72) scale(1.0000)">
+                <use href="#gt-tyre"/>
+                <g class="wheel"><use href="#gt-hub"/></g>
               </g>
               <g class="ride-body">
-                <path d="M14 71L12 58Q12 49 21 47L58 42Q65 41 71 34L89 22Q93 20 99 20L139 20Q147 20 153 25L177 42L215 47Q231 50 234 60L234 67Q234 71 230 71L213 71A20 20 0 0 0 173 71L77 71A20 20 0 0 0 37 71Z" fill="url(#car-paint)" />
-                <path d="M77 66H173V71H77Z" fill="#0b0f14" opacity=".85" />
-                <path d="M14 66L14 71L37 71L37 66ZM213 66V71H231Q234 71 234 67V66Z" fill="#0b0f14" opacity=".6" />
-                <path d="M74 40L92 26.5Q94.5 24.5 99 24.5H108V40ZM114 24.5H139Q144.5 24.5 148.5 28L164 40H114Z" fill="url(#car-glass)" />
-                <path d="M96 40L108 25V40ZM128 40L139 24.5H142L131 40Z" fill="#fff" opacity=".16" />
-                <rect x="108" y="24.5" width="6" height="15.5" fill="#0b1015" />
-                <path d="M71 41.5L166 41.5" stroke="#d3dce2" stroke-width="1" />
-                <path d="M111 41.5V67M160 42.5V67M72 42.5L70 56" stroke="#000" stroke-opacity=".38" stroke-width=".9" fill="none" />
-                <path d="M22 53Q110 46 227 55" stroke="#fff" stroke-opacity=".3" stroke-width="1.1" fill="none" />
-                <path d="M23 59Q110 53 228 61" stroke="#000" stroke-opacity=".18" stroke-width="1" fill="none" />
-                <path d="M90 21.4Q94 20 99 20L139 20" stroke="#fff" stroke-opacity=".55" stroke-width="1" fill="none" />
-                <rect x="121" y="46.5" width="11" height="2.4" rx="1.2" fill="#0d2a80" stroke="#fff" stroke-opacity=".4" stroke-width=".5" />
-                <rect x="84" y="46.5" width="11" height="2.4" rx="1.2" fill="#0d2a80" stroke="#fff" stroke-opacity=".4" stroke-width=".5" />
-                <path d="M152 38Q160 36 164 39L162 44L152 43Z" fill="#12308a" />
-                <path d="M221 49.5L232 53Q235.5 55 234 59L224 56.5Z" fill="url(#car-light)" />
-                <path d="M224 52.5L233 55.5" stroke="#fff" stroke-width="1.2" />
-                <path d="M224 63H234V67Q234 69 231 69H226Z" fill="#090c10" />
-                <path d="M12 51.5L12 59L19 58L20 50.5Z" fill="#c4101c" />
-                <path d="M13 53L18 52.5" stroke="#ff8a8a" stroke-width="1" />
-                <rect x="11.5" y="63" width="4" height="2.4" rx="1" fill="#d9dde0" />
+                <path d="M10 44L8 38Q9 36 18 37L43 36C73 30 88 9 132 8C168 7 193 25 218 36Q278 38 300 51L309 59L310 72L314 76Q301 80 278 79C281 37 225 37 226 79H92C95 37 38 37 40 77L15 71L6 62L8 54Z" fill="url(#gt-coat)" stroke="#142f33" stroke-width="1.5"/>
+                <path d="M49 35C75 30 93 9 132 9Q166 8 213 35C183 27 154 12 135 12C90 11 76 35 49 35" fill="#e1ebe5"/>
+                <path d="M68 35Q115-2 166 19L203 36L118 37Z" fill="url(#gt-glass)" stroke="#051820" stroke-width="2"/>
+                <path d="M76 34Q90 25 106 21L114 19L103 35Z" fill="#314953"/>
+                <path d="M115 15L108 36H114L120 14ZM158 17L179 36H197Z" fill="#0b1b23"/>
+                <path d="M85 28Q131-2 186 28Q145 11 107 21Z" fill="#e3f3f6" opacity=".6"/>
+                <path d="M64 35Q128 40 204 36" stroke="#c6d6d3" stroke-width="1.6" fill="none"/>
+                <path d="M13 39Q49 36 83 40M210 37Q272 39 296 50Q261 41 210 37" fill="#e2ece9" stroke="#d3e2df" stroke-width="1.2"/>
+                <path d="M19 48Q48 37 86 43C136 50 177 50 223 42Q247 38 280 45C238 40 235 44 202 49C110 60 66 34 19 48" fill="#f3fffb" opacity=".64"/>
+                <path d="M109 38Q97 48 106 72L191 71Q203 60 198 38" fill="none" stroke="#0a292d" stroke-width="1.1"/>
+                <path d="M93 75L193 62L222 55L210 72L195 75Z" fill="#061b1e"/>
+                <path d="M99 74Q165 67 216 55L188 64Z" fill="#7fa7a1"/>
+                <path d="M219 53L208 60L199 61L207 53Z" fill="#071919"/>
+                <path d="M91 77H225M276 77H312M13 68L40 75" stroke="#080f13" stroke-width="4"/>
+                <path d="M39 69C44 37 88 37 93 69M225 69C230 36 276 37 279 69" fill="none" stroke="#bcd3c9" stroke-width="1.25" opacity=".78"/>
+                <path d="M183 37L178 31L185 30Q194 30 194 36L189 39Z" fill="#10292a" stroke="#9ebfb3"/>
+                <path d="M116 45h12" stroke="#132828" stroke-width="2.6" stroke-linecap="round"/>
+                <path d="M8 43L42 45L33 51L9 50Z" fill="#34131a"/>
+                <path d="M9 46L35 47L29 49H10Z" fill="#ff372d"/>
+                <path d="M11 46H31" stroke="#ffafa0" stroke-width="1.3"/>
+                <path d="M7 57L28 60L23 68L10 64M280 49L301 52L306 58L289 56ZM286 63L309 60L308 72L292 73Z" fill="#0a161c"/>
+                <path d="M284 51L302 54L305 57L293 55Z" fill="#f3fcff"/>
+                <path d="M288 65L300 64L295 68H289Z" fill="#4a696d"/>
+                <path d="M16 68L27 70" stroke="#b0bbb9" stroke-width="2"/>
               </g>
             </svg>
-            <svg class="ride-moto" viewBox="0 -16 240 156" focusable="false">
+            <svg class="ride-moto" viewBox="0 0 240 152" focusable="false">
               <defs>
-                <linearGradient id="moto-paint" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#5f8bee" />
-                  <stop offset=".45" stop-color="#2655c8" />
-                  <stop offset="1" stop-color="#0d2670" />
+                <linearGradient id="rs-coat" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#fff0d9"/>
+                  <stop offset="8%" stop-color="#ffbe8e"/>
+                  <stop offset="34%" stop-color="#ec7a3d"/>
+                  <stop offset="43%" stop-color="#ffab69"/>
+                  <stop offset="50%" stop-color="#dc5423"/>
+                  <stop offset="88%" stop-color="#932b14"/>
+                  <stop offset="100%" stop-color="#4f1811"/>
                 </linearGradient>
-                <linearGradient id="moto-engine" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#4f5861" />
-                  <stop offset="1" stop-color="#171b20" />
+                <linearGradient id="rs-steel" x2="80%" y2="65%">
+                  <stop offset="0%" stop-color="#11181d"/>
+                  <stop offset="28%" stop-color="#859095"/>
+                  <stop offset="42%" stop-color="#202b34"/>
+                  <stop offset="80%" stop-color="#10151b"/>
+                  <stop offset="100%" stop-color="#515a60"/>
                 </linearGradient>
-                <linearGradient id="moto-suit" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#2d353e" />
-                  <stop offset="1" stop-color="#14181d" />
+                <linearGradient id="rs-fade" x1="-225" x2="0" y1="0" y2="0" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#f56145" stop-opacity="0"/>
+                  <stop offset=".68" stop-color="#f84b32" stop-opacity=".55"/>
+                  <stop offset="1" stop-color="#fa271a"/>
                 </linearGradient>
-                <radialGradient id="moto-helmet" cx=".35" cy=".3" r=".9">
-                  <stop offset="0" stop-color="#ffffff" />
-                  <stop offset="1" stop-color="#b3bfc8" />
-                </radialGradient>
-                <radialGradient id="moto-light" cx=".3" cy=".4" r=".9">
-                  <stop offset="0" stop-color="#ffffff" />
-                  <stop offset="1" stop-color="#a5b4c0" />
-                </radialGradient>
-                <radialGradient id="moto-shade" cx=".5" cy=".5" r=".5">
-                  <stop offset="0" stop-color="#000" stop-opacity=".5" />
-                  <stop offset="1" stop-color="#000" stop-opacity="0" />
-                </radialGradient>
+                <g id="rs-tyre">
+                  <circle r="22" fill="#12171b"/>
+                  <circle r="20.5" stroke="#333a40" fill="none"/>
+                  <circle r="17.5" fill="#0b1014" stroke="#a3aeb1" stroke-width="1.2"/>
+                  <circle r="12" fill="#474e52" stroke="#798389"/>
+                  <circle r="10" stroke="#11181b" stroke-dasharray="1 3" fill="none" stroke-width="1.6"/>
+                  <path d="M-12-7Q-16 0-12 7L-8 5V-5Z" fill="#db592b"/>
+                </g>
+                <path id="rs-spoke" d="M-2 1L-4-16.5L.5-17L1.5-7L5-15.5L6-15.5L2 1Z" fill="#d9e1e3"/>
+                <g id="rs-hub">
+                  <use href="#rs-spoke" transform="rotate(0)"/><use href="#rs-spoke" transform="rotate(72)"/><use href="#rs-spoke" transform="rotate(144)"/><use href="#rs-spoke" transform="rotate(216)"/><use href="#rs-spoke" transform="rotate(288)"/>
+                  <circle r="17" stroke="#fff" fill="none" stroke-width="2" stroke-dasharray="27 80"/>
+                  <path d="M-1-17H3L2-13H-1Z" fill="#ffffff"/>
+                  <circle r="4.3" fill="#151f24" stroke="#bfcbd1" stroke-width="1.5"/>
+                  <circle r="1.5" fill="#a5b1b7"/>
+                </g>
               </defs>
-              <ellipse cx="116" cy="135" rx="112" ry="5" fill="url(#moto-shade)" />
-              <g transform="translate(48 106)">
-                <circle r="29" fill="#0d1013" />
-                <circle r="25.5" fill="none" stroke="#272d33" stroke-width="1" />
-                <g class="wheel">
-                  <circle r="21" fill="none" stroke="#c4ccd2" stroke-width="3.2" />
-                  <path d="M-20 0H20M-10 -17.3L10 17.3M-10 17.3L10 -17.3" stroke="#8d98a1" stroke-width="2.4" />
-                  <circle r="5" fill="#2a3138" /><circle r="1.8" fill="#aeb7bf" />
+              <ellipse cx="121" cy="149" rx="110" ry="2.8" opacity=".17"/>
+              <g transform="translate(22 69)">
+                <g class="wake">
+                  <path d="M0-2H-222L0 3Z" fill="url(#rs-fade)" opacity=".34"/>
+                  <path d="M0 0H-250" stroke="url(#rs-fade)" stroke-width="1.8"/>
+                  <path d="M-10 5H-137" stroke="url(#rs-fade)" stroke-width="1.1"/>
+                  <path class="glint" d="M-17 0h-54m-22 5h-32" stroke="#fff" stroke-width="1.1"/>
                 </g>
-                <circle r="11" fill="none" stroke="#8f99a1" stroke-width="2" opacity=".8" />
               </g>
-              <g transform="translate(180 106)">
-                <circle r="29" fill="#0d1013" />
-                <circle r="25.5" fill="none" stroke="#272d33" stroke-width="1" />
-                <g class="wheel">
-                  <circle r="21" fill="none" stroke="#c4ccd2" stroke-width="3.2" />
-                  <path d="M-20 0H20M-10 -17.3L10 17.3M-10 17.3L10 -17.3" stroke="#8d98a1" stroke-width="2.4" />
-                  <circle r="5" fill="#2a3138" /><circle r="1.8" fill="#aeb7bf" />
-                </g>
-                <circle r="15" fill="none" stroke="#a9b2ba" stroke-width="2.6" />
-                <path d="M7 -12.5Q16 -9 16 -1L11.5 1Q11.5 -5 5.5 -8Z" fill="#14181c" />
+              <g transform="translate(44 121) scale(1.3182)">
+                <use href="#rs-tyre"/>
+                <g class="wheel"><use href="#rs-hub"/></g>
               </g>
+              <g transform="translate(193 121) scale(1.3182)">
+                <use href="#rs-tyre"/>
+                <g class="wheel"><use href="#rs-hub"/></g>
+              </g>
+              <path d="M44 121L104 106L116 121L44 125Z" fill="url(#rs-steel)" stroke="#14181d" stroke-width="2"/>
+              <path d="M42 121L98 117M194 121L163 60" fill="none" stroke="#171e26" stroke-width="7" stroke-linecap="round"/>
+              <path d="M191 116L167 69" stroke="#c5ced1" stroke-width="3"/>
+              <path d="M167 66L181 94" stroke="#c18a56" stroke-width="6"/>
               <g class="ride-body">
-                <path d="M48 106L98 92" stroke="#1f252b" stroke-width="6.5" stroke-linecap="round" />
-                <path d="M152 88Q141 108 112 104L90 99" stroke="#aab3ba" stroke-width="5" fill="none" stroke-linecap="round" />
-                <path d="M94 98L45 83" stroke="#7b8691" stroke-width="11" stroke-linecap="round" />
-                <path d="M93 94.5L46 79.5" stroke="#d3dadf" stroke-width="3" stroke-linecap="round" />
-                <circle cx="42" cy="82" r="5.4" fill="#14181c" />
-                <path d="M160 50L120 67M160 50L74 56M99 92L122 70" stroke="#2a3036" stroke-width="3.5" stroke-linecap="round" />
-                <path d="M104 66L150 64L157 92Q140 103 118 101L104 97Z" fill="url(#moto-engine)" />
-                <path d="M117 56L146 54L150 66L112 68Z" fill="#2d343b" />
-                <path d="M119 58.5L147 56.5M118 62L149 60" stroke="#7a848d" stroke-width="1" opacity=".8" />
-                <circle cx="128" cy="86" r="9" fill="#5d666f" stroke="#2a3036" stroke-width="1.5" />
-                <circle cx="128" cy="86" r="3.4" fill="#2a3036" />
-                <rect x="150" y="64" width="8" height="22" rx="2" fill="#14181c" />
-                <path d="M31 47Q46 41 68 49L102 53L100 62L47 62Q35 60 31 54Z" fill="url(#moto-paint)" />
-                <path d="M30 46L32 54" stroke="#d11a26" stroke-width="3" stroke-linecap="round" />
-                <path d="M64 52L100 54L98 59L62 58Z" fill="#12161a" />
-                <path d="M98 52Q103 38 128 37Q149 37 158 51L151 61Q126 58 100 63Z" fill="url(#moto-paint)" />
-                <path d="M106 45Q128 34 151 45" stroke="#fff" stroke-opacity=".5" stroke-width="1.5" fill="none" />
-                <path d="M112 60Q134 56 150 59" stroke="#000" stroke-opacity=".2" stroke-width="1.5" fill="none" />
-                <path d="M180 106L160 50" stroke="#bcc4cb" stroke-width="5.5" stroke-linecap="round" />
-                <path d="M180 106L174 88" stroke="#15191d" stroke-width="7.5" stroke-linecap="round" />
-                <circle cx="159.5" cy="50" r="5" fill="#2b3238" />
-                <path d="M158 80Q180 70 206 80L205 84Q180 76 160 85Z" fill="url(#moto-paint)" />
-                <path d="M159 47Q168 36 182 43L187 51Q180 58 165 58Z" fill="url(#moto-light)" stroke="#2a3138" stroke-width="1.4" />
-                <circle cx="177" cy="50" r="4.6" fill="#f6dc7a" opacity=".85" />
-                <path d="M156 47Q161 36 172 37L168 45Z" fill="url(#moto-paint)" />
-                <path d="M160 46Q166 30 177 36L167 46Z" fill="#9cc2d8" opacity=".5" />
-                <path d="M160 49L150 41" stroke="#15181c" stroke-width="4.5" stroke-linecap="round" />
-                <circle cx="149" cy="40" r="3.6" fill="#0c0e10" />
-                <path d="M153 41L151 30" stroke="#15181c" stroke-width="2" stroke-linecap="round" />
-                <ellipse cx="151" cy="28" rx="5" ry="3.2" fill="#15181c" />
-                <path d="M92 52L124 62" stroke="#242b32" stroke-width="13" stroke-linecap="round" />
-                <path d="M124 62L106 90" stroke="#242b32" stroke-width="9.5" stroke-linecap="round" />
-                <path d="M106 91L119 93" stroke="#0d1013" stroke-width="8" stroke-linecap="round" />
-                <path d="M92 50L118 16" stroke="url(#moto-suit)" stroke-width="17" stroke-linecap="round" />
-                <path d="M95 42L113 18" stroke="#2a58c9" stroke-width="3.5" stroke-linecap="round" />
-                <path d="M119 17L132 38L151 39" stroke="#222a31" stroke-width="8.5" fill="none" stroke-linecap="round" stroke-linejoin="round" />
-                <circle cx="151.5" cy="39" r="4.8" fill="#0c0e10" />
-                <path d="M120 11L126 5" stroke="#222a31" stroke-width="8" stroke-linecap="round" />
-                <ellipse cx="129" cy="0" rx="13" ry="11.5" transform="rotate(-8 129 0)" fill="url(#moto-helmet)" />
-                <path d="M132 -6Q143.5 -3 142.5 5L131 5Z" fill="#17212b" />
-                <path d="M135 -3.5Q140 -2 140.5 1.5" stroke="#fff" stroke-opacity=".55" stroke-width="1.2" fill="none" />
-                <path d="M118 -5Q127 -12 138 -8" stroke="#2a58c9" stroke-width="3" fill="none" stroke-linecap="round" />
+                <!-- Subframe, engine, headers and titanium silencer -->
+                <path d="M33 72L89 105L101 136L139 139L160 89L156 68L90 81Z" fill="url(#rs-steel)" stroke="#0d1318" stroke-width="3"/>
+                <path d="M64 80L92 100L129 75L102 82Z" fill="#fff"/>
+                <path d="M119 94L128 119Q127 133 100 129L64 116" stroke="#a0775d" stroke-width="6" fill="none"/>
+                <circle cx="109" cy="108" r="13" fill="#303941" stroke="#161c22" stroke-width="4"/>
+                <circle cx="109" cy="108" r="8" fill="#1e2529" stroke="#72787b"/>
+                <path d="M89 123L59 107L51 110L53 119L83 131Z" fill="url(#rs-steel)" stroke="#11191e" stroke-width="2"/>
+                <path d="M60 111L81 121" stroke="#ccd4d5" stroke-width="2"/>
+                <path d="M20 66Q39 65 67 72L93 78Q100 56 123 55L153 66L148 85L96 91L54 80Z" fill="url(#rs-coat)" stroke="#431d17" stroke-width="2"/>
+                <path d="M22 69L45 73" stroke="#fa3824" stroke-width="3"/>
+                <path d="M51 67L90 73L100 69L100 81L71 79Z" fill="#121c20"/>
+                <!-- Fairing and windscreen -->
+                <path d="M157 66L164 42L197 67Z" fill="#385460" fill-opacity=".85" stroke="#12212b" stroke-width="2"/>
+                <path d="M168 48L184 61" stroke="#dfe9ed" stroke-width="2"/>
+                <path d="M165 58Q184 60 201 73L177 83L165 85L146 132L136 139L93 137L88 128L124 117L131 86L146 72Z" fill="url(#rs-coat)" stroke="#572218" stroke-width="2"/>
+                <path d="M135 87L169 75L145 96L131 102Z" fill="#131b22"/>
+                <path d="M145 83L173 73L149 78ZM133 105L155 92L140 107L129 113Z" fill="#ffca97"/>
+                <path d="M178 69L200 72L185 78Z" fill="#192832"/>
+                <path d="M184 72L197 73L187 75Z" fill="#f1faf9"/>
+                <path d="M163 107Q177 79 211 93L217 100Q193 89 179 101Z" fill="#1a2529"/>
+                <path d="M169 101Q184 85 210 94" stroke="#eb7136" stroke-width="3" fill="none"/>
+                <!-- Rider in a tucked stance -->
+                <path d="M64 69Q61 57 77 48L103 28Q117 19 132 32L137 43L123 54L109 50L94 71L87 77Z" fill="url(#rs-steel)" stroke="#11181e" stroke-width="3"/>
+                <path d="M74 53L99 31Q108 23 119 26L102 34L85 52Z" fill="#f0f3ef"/>
+                <path d="M82 55L105 35L113 36L93 53Z" fill="#ea6d30"/>
+                <path d="M71 62Q85 57 101 69L117 83Q121 91 113 96L91 108L98 114L80 114L78 108L96 88L72 77Q65 74 71 62Z" fill="url(#rs-steel)" stroke="#10171e" stroke-width="3"/>
+                <path d="M76 67L94 71L111 85L95 78L79 74Z" fill="#a6b0b3"/>
+                <path d="M111 90L94 101" stroke="#e56a34" stroke-width="3"/>
+                <path d="M119 38L132 60L160 61" stroke="#10171c" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M117 36L132 57L150 59" stroke="#617078" stroke-width="5" fill="none" stroke-linecap="round"/>
+                <path d="M142 54L149 55L147 66L142 66Z" fill="#ed733d"/>
+                <path d="M127 29Q126 11 140 8Q158 4 165 20L162 39L147 41L139 36Z" fill="url(#rs-steel)" stroke="#0e171c" stroke-width="2.5"/>
+                <path d="M130 23Q137 1 159 14L140 16Z" fill="#f9faf7"/>
+                <path d="M143 22L165 18L164 30L153 31Z" fill="#071015" stroke="#596c75" stroke-width="1.5"/>
+                <path d="M150 23L163 21L162 25Z" fill="#c6e0e9"/>
+                <path d="M129 26L144 34L160 35L155 39L145 38Z" fill="#ec7137"/>
               </g>
             </svg>
           </div>

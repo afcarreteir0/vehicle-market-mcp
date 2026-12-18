@@ -187,6 +187,7 @@ async function runSearch(q) {
         const reads = sitesFor(q.vehicle_type === "motorcycle" ? "motorcycle" : "car").map((site) => ({ site, state: "reading", text: "a ler…", brief: "a ler…", share: 0 }));
         drawReads(reads);
         road.start(reads.length);
+        signal.addEventListener("abort", road.stop, { once: true });
         $("status").textContent = `A pesquisar em ${reads.map((r) => r.site.label).join(", ")}`;
         // Ask for each site on its own, so each one can report as soon as it is done...
         const notes = [];
@@ -540,6 +541,7 @@ async function openPage(params) {
     document.title = "MotoRadar: carros e motas usados em Portugal";
 }
 function fail(err) {
+    road.stop();
     document.body.classList.remove("reading");
     $("results").hidden = false;
     for (const id of ["bench", "notes", "results-actions"])

@@ -278,40 +278,54 @@ code { font: 500 .875rem/1.55 var(--mono); font-variant-ligatures: none; }
 .as-api-actions { display: flex; gap: 20px; align-items: baseline; margin-top: 8px; }
 
 /* ------------------------------------------------------------ the drive: a vehicle crosses the page while a search runs */
-.road { display: none; position: relative; height: 140px; margin-top: 20px; --p: 0; }
+.road {
+  display: none; position: relative; overflow: hidden; height: clamp(110px, 31vw, 154px); margin-top: 20px;
+  --lane: .8s;
+}
 body.reading .road { display: block; }
-.road-ground { position: absolute; inset: auto 0 0; height: 24px; background: var(--ink); border-radius: 6px; overflow: hidden; }
+body[data-vehicle="motorcycle"] .road { --lane: 1.08s; }
+.road-ground {
+  position: absolute; inset: auto 0 0; height: 15px; background: linear-gradient(#384449, #171f24);
+  border-radius: 3px; overflow: hidden;
+}
 .road-ground::after {
-  content: ""; position: absolute; left: 0; right: 0; top: 10px; height: 3px;
-  background: repeating-linear-gradient(90deg, #fff 0 22px, transparent 22px 44px); background-size: 44px 100%; animation: road .5s linear infinite;
+  content: ""; position: absolute; inset: 7px 0 auto; height: 2px;
+  background: repeating-linear-gradient(90deg, #f3f5f4 0 28px, transparent 28px 80px);
+  background-size: 80px 100%; animation: tarmac var(--lane) linear infinite;
 }
-.road.arrived .road-ground::after { animation-play-state: paused; }
-.ride { --w: 220px; position: absolute; bottom: 18px; left: calc(var(--p) * (100% - var(--w) - 64px)); width: var(--w); transition: left .5s linear; }
-body[data-vehicle="motorcycle"] .ride { --w: 165px; }
-.road.finishing .ride { transition: left .85s cubic-bezier(.25, .8, .3, 1); }
-.ride svg { display: none; width: 100%; height: auto; overflow: visible; }
+/* Reserve room for the fade on the left and the finish flag on the right. */
+.ride {
+  --w: min(52%, 286px); position: absolute; bottom: 13px; left: 7%; width: 100%;
+  transform: translateX(calc(var(--p, 0) * (93% - var(--w) - 46px))); transition: transform .48s cubic-bezier(.27,.5,.5,1);
+}
+body[data-vehicle="motorcycle"] .ride { --w: min(42%, 200px); }
+.road.finishing .ride { transition: transform .55s cubic-bezier(.2,.7,.25,1); }
+.ride svg { display: none; width: var(--w); height: auto; overflow: visible; }
 body[data-vehicle="car"] .ride-car, body[data-vehicle="motorcycle"] .ride-moto { display: block; }
-.ride::before {
-  content: ""; position: absolute; right: 100%; top: 42%; width: 40px; height: 26px; margin-right: 6px;
-  background: repeating-linear-gradient(0deg, rgb(17 20 23 / .4) 0 2px, transparent 2px 8px);
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000); mask-image: linear-gradient(90deg, transparent, #000);
-  animation: rush .4s linear infinite;
-}
-.road.arrived .ride::before { display: none; }
-.ride-body { animation: bob .3s ease-in-out infinite alternate; }
-.wheel { transform-box: fill-box; transform-origin: center; animation: spin .45s linear infinite; }
-.road.finishing .wheel { animation-duration: .22s; }
-.road.arrived .ride-body, .road.arrived .wheel { animation-play-state: paused; }
-.road-flag { position: absolute; right: 18px; bottom: 24px; width: 4px; height: 64px; background: var(--ink); border-radius: 2px 2px 0 0; }
+.ride-body { animation: suspension .52s ease-in-out infinite alternate; }
+.wheel { transform-origin: 0 0; animation: spin 1.24s linear infinite; }
+.wake { transform-origin: 0 0; animation: wake 1.8s ease-in-out infinite alternate; transition: opacity .16s; }
+.glint { animation: glint .79s linear infinite; }
+.road.arrived .wake { opacity: 0; }
+.road.arrived .ride-body, .road.arrived .wheel, .road.arrived .wake, .road.arrived .glint,
+.road.arrived .road-ground::after, .road.arrived .road-flag::after { animation-play-state: paused; }
+.road-flag { position: absolute; right: 34px; bottom: 15px; width: 3px; height: 59px; background: var(--ink); border-radius: 2px 2px 0 0; }
 .road-flag::after {
-  content: ""; position: absolute; left: 4px; top: 0; width: 38px; height: 26px; border: 2px solid var(--ink); transform-origin: left center;
-  background: conic-gradient(var(--ink) 25%, #fff 0 50%, var(--ink) 0 75%, #fff 0) 0 0 / 13px 13px; animation: wave .8s ease-in-out infinite alternate;
+  content: ""; position: absolute; left: 3px; top: 0; width: 30px; height: 20px; border: 1px solid var(--ink);
+  transform-origin: left center; background: conic-gradient(var(--ink) 25%, #fff 0 50%, var(--ink) 0 75%, #fff 0) 0 0 / 10px 10px;
+  animation: wave .85s ease-in-out infinite alternate;
 }
-.road.finishing .road-flag::after { animation-duration: .3s; }
-@keyframes bob { to { transform: translateY(-1px); } }
+@keyframes tarmac { to { background-position-x: -80px; } }
+@keyframes suspension { to { transform: translateY(-.8px); } }
 @keyframes spin { to { transform: rotate(360deg); } }
-@keyframes rush { from { transform: translateX(10px); opacity: .2; } to { transform: translateX(-6px); opacity: .9; } }
-@keyframes wave { from { transform: skewY(-5deg) scaleX(1); } to { transform: skewY(5deg) scaleX(.9); } }
+@keyframes wake { from { transform: scaleX(.67); } to { transform: scaleX(1); } }
+@keyframes glint { from { transform: translateX(0); opacity: .8; } to { transform: translateX(-119px); opacity: 0; } }
+@keyframes wave { from { transform: skewY(-4deg); } to { transform: skewY(4deg) scaleX(.92); } }
+@media (prefers-reduced-motion: reduce) {
+  .ride { transform: none; }
+  .wake { display: none; }
+}
+
 
 /* ------------------------------------------------------------ entrances and small pops */
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
