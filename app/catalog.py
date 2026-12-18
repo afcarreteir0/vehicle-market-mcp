@@ -1,6 +1,6 @@
 """Turns what people type ("vw", "MT07", "Castelo Branco") into exact slugs.
 
-Brands and models are those of OLX plus the ones only Standvirtual has. Each source translates our slugs to its own.
+Brands and models are those of OLX plus the ones only Standvirtual, PiscaPisca or Auto.PT has. Each source translates our slugs to its own.
 
 Anything that can't be resolved is an error with suggestions: a typo must never look like
 "no ads found".
@@ -9,11 +9,11 @@ Anything that can't be resolved is an error with suggestions: a typo must never 
 from difflib import get_close_matches
 
 from app.schema import ApiError, CatalogItem, VehicleType
-from app.sources import standvirtual
+from app.sources import autopt, piscapisca, standvirtual
 from app.sources.olx import CATALOG
 from app.textutil import key
 
-# Portuguese districts, with the sites' slugs (the same on both; no hyphens: "castelobranco").
+# Portuguese districts, with the sites' slugs (OLX's and Standvirtual's; no hyphens: "castelobranco").
 REGIONS = [
     CatalogItem(slug=slug, name=name)
     for slug, name in {
@@ -63,13 +63,22 @@ def brands(vehicle_type: VehicleType) -> list[CatalogItem]:
     return _union(
         *((b["slug"], b["name"]) for b in CATALOG.get(vehicle_type.value, [])),
         *((b.slug, b.name) for b in standvirtual.NAMES[vehicle_type]),
+        *((b.slug, b.name) for b in piscapisca.NAMES[vehicle_type]),
+        *((b.slug, b.name) for b in autopt.NAMES[vehicle_type]),
     )
 
 
 def models(vehicle_type: VehicleType, brand_slug: str) -> list[CatalogItem]:
     olx_models = next((b["models"] for b in CATALOG.get(vehicle_type.value, []) if b["slug"] == brand_slug), [])
-    other = standvirtual.brand_names(vehicle_type, brand_slug)
-    return _union(*((m["slug"], m["name"]) for m in olx_models), *(other.models.values() if other else ()))
+    on_sv = standvirtual.brand_names(vehicle_type, brand_slug)
+    on_pp = piscapisca.brand_names(vehicle_type, brand_slug)
+    on_ap = autopt.brand_names(vehicle_type, brand_slug)
+    return _union(
+        *((m["slug"], m["name"]) for m in olx_models),
+        *(on_sv.models.values() if on_sv else ()),
+        *(on_pp.models.items() if on_pp else ()),
+        *(on_ap.models.values() if on_ap else ()),
+    )
 
 
 def expand_model(vehicle_type: VehicleType, brand_slug: str, model_slug: str) -> list[str]:
@@ -83,7 +92,9 @@ def resolve_brand(vehicle_type: VehicleType, text: str) -> CatalogItem:
     if match := _match(text, items):
         return match
     raise ApiError(
-        "unknown_brand", f"No {vehicle_type.value} brand called '{text}'.", suggestions=_suggest(text, items)
+        "unknown_brand",
+        f"Não há nenhuma marca de {'carros' if vehicle_type.value == 'car' else 'motas'} chamada '{text}'.",
+        suggestions=_suggest(text, items),
     )
 
 
@@ -91,13 +102,13 @@ def resolve_model(vehicle_type: VehicleType, brand: CatalogItem, text: str) -> C
     items = models(vehicle_type, brand.slug)
     if match := _match(text, items):
         return match
-    message = f"{brand.name} has no model called '{text}'."
+    message = f"{brand.name} não tem nenhum modelo chamado '{text}'."
     # "Tracer 700", "Clio RS": a model followed by a version.
     words = text.split()
     for count in range(len(words) - 1, 0, -1):
         wanted = key(" ".join(words[:count]))
         if base := next((i for i in items if wanted in (key(i.slug), key(i.name))), None):
-            message += f" Try model='{base.name}' with text='{' '.join(words[count:])}'."
+            message += f" Experimenta model='{base.name}' com text='{' '.join(words[count:])}'."
             break
     raise ApiError("unknown_model", message, suggestions=_suggest(text, items))
 
@@ -111,6 +122,6 @@ def resolve_region(text: str) -> CatalogItem:
         return match
     raise ApiError(
         "unknown_region",
-        f"'{text}' is not a Portuguese district we know. For a city, use 'city' instead.",
+        f"'{text}' não é um distrito português que conheçamos. Para uma cidade, usa 'city'.",
         suggestions=_suggest(text, REGIONS),
     )

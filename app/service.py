@@ -27,14 +27,15 @@ from app.schema import (
     VehicleListing,
     VehicleType,
 )
-from app.sources import olx, standvirtual
+from app.sources import autopt, olx, piscapisca, standvirtual
 from app.sources.http import NotFound, NotListed, SourceError
 from app.textutil import fold
 
 logger = logging.getLogger(__name__)
 
 COMPACT_DESCRIPTION = 280
-SOURCES = {source.NAME: source for source in (olx, standvirtual)}
+SOURCES = {source.NAME: source for source in (olx, standvirtual, piscapisca, autopt)}
+TITLES_ONLY = (standvirtual, piscapisca, autopt)  # their search results have no descriptions
 _scrape_locks = {name: threading.Lock() for name in SOURCES}
 
 
@@ -70,7 +71,7 @@ def resolve(q: SearchQuery) -> dict[VehicleType, SearchQuery]:
 def update_from_source(source, vehicle_type: VehicleType, q: SearchQuery, warnings: list[str]) -> SourceReport | None:
     """Bring our copy of this search on one site up to date (``q`` must be resolved).
 
-    Problems become warnings rather than errors: the ads we already have, or the other site, may still be useful.
+    Problems become warnings rather than errors: the ads we already have, or the other sites, may still be useful.
     None = the site doesn't have that brand or model at all.
     """
     location = q.region or (re.sub(r"[^a-z0-9]+", "-", fold(q.city)).strip("-") if q.city else None)
@@ -78,8 +79,8 @@ def update_from_source(source, vehicle_type: VehicleType, q: SearchQuery, warnin
     try:
         url = source.build_url(vehicle_type, q, location, models)
     except NotListed as exc:
-        hint = f" To include it, use text='{q.model}' instead of 'model'." if "model" in str(exc) else ""
-        warnings.append(f"{exc}, so it was not searched.{hint}")
+        hint = f" Para o incluir, usa text='{q.model}' em vez de 'model'." if "modelo" in str(exc) else ""
+        warnings.append(f"{exc}, por isso não foi pesquisado.{hint}")
         return None
 
     def cached() -> SourceReport | None:
@@ -105,13 +106,13 @@ def update_from_source(source, vehicle_type: VehicleType, q: SearchQuery, warnin
                     raise
                 # No page for that city: read the whole country and filter on our side.
                 warnings.append(
-                    f"{source.LABEL} has no page for city '{q.city}': results may be incomplete. Try adding 'region'."
+                    f"A {source.LABEL} não tem página para a cidade '{q.city}': os resultados podem estar incompletos. Experimenta acrescentar 'region'."
                 )
                 whole_country = source.build_url(vehicle_type, q, None, models)
                 result = source.fetch(whole_country, vehicle_type, config.SCRAPE_PAGES)
         except SourceError as exc:
             logger.warning("Refresh failed: %s", exc)
-            warnings.append(f"{source.LABEL} could not be read, so this only includes its ads we already had. {exc}")
+            warnings.append(f"Não foi possível ler a {source.LABEL}, por isso só inclui os anúncios que já tínhamos. {exc}")
             return nothing
         listings.upsert(result.listings)
         report = SourceReport(
@@ -134,7 +135,9 @@ def update_from_sources(
 
     def read(source) -> tuple[list[SourceReport | None], list[str]]:
         warnings: list[str] = []
-        return [update_from_source(source, vt, target, warnings) for vt, target in targets.items()], warnings
+        # "Cars only" is worth saying when the caller insists; otherwise the other sites have it covered.
+        wanted = {vt: target for vt, target in targets.items() if vt in source.CATEGORIES or (q.source and len(targets) == 1)}
+        return [update_from_source(source, vt, target, warnings) for vt, target in wanted.items()], warnings
 
     sources = [SOURCES[q.source.value]] if q.source else list(SOURCES.values())
     with ThreadPoolExecutor(len(sources)) as pool:
@@ -191,8 +194,9 @@ def find(q: SearchQuery) -> Found:
     rows = [row for vehicle_type, target in targets.items() for row in listings.query(vehicle_type, target)]
     if not rows and sources and q.refresh is not Refresh.never and all(s.fetched_at is None for s in sources):
         raise ApiError("source_unavailable", " ".join(warnings), status=502)
-    if q.text and any(source.source == standvirtual.NAME for source in sources):
-        warnings.append("On Standvirtual, 'text' only looked in titles: its search results have no descriptions.")
+    read = {source.source for source in sources}
+    if q.text and (titles_only := [source.LABEL for source in TITLES_ONLY if source.NAME in read]):
+        warnings.append(f"Na {' e na '.join(titles_only)}, 'text' só procurou nos títulos: os resultados da pesquisa não têm descrições.")
     rows = _sort(_without_duplicates(rows), q.sort)
 
     understood = next(iter(targets.values())) if len(targets) == 1 else q
@@ -238,7 +242,7 @@ def get_listing(listing_id: str, refresh: Refresh = Refresh.auto) -> ListingResp
     """One ad in full. Unless ``refresh`` is never, first makes sure it is still online."""
     item = listings.get(listing_id)
     if item is None:
-        raise ApiError("listing_not_found", f"No listing with id '{listing_id}'. Find ids by searching.", status=404)
+        raise ApiError("listing_not_found", f"Não existe nenhum anúncio com o id '{listing_id}'. Encontra ids pesquisando.", status=404)
 
     warnings: list[str] = []
     age = datetime.now(timezone.utc) - item.dates.last_seen_at
@@ -251,7 +255,7 @@ def get_listing(listing_id: str, refresh: Refresh = Refresh.auto) -> ListingResp
         except NotFound:
             listings.mark_removed(listing_id)
         except SourceError as exc:
-            warnings.append(f"Could not confirm that the ad is still online. {exc}")
+            warnings.append(f"Não foi possível confirmar se o anúncio ainda está online. {exc}")
         item = listings.get(listing_id)
 
     return ListingResponse(listing=item, price_history=listings.price_history(listing_id), warnings=warnings)

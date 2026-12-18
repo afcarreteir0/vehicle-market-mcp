@@ -1,4 +1,4 @@
-"""Try the MCP server the way an AI agent uses it. Reads live data from OLX and Standvirtual.
+"""Try the MCP server the way an AI agent uses it. Reads live data from OLX, Standvirtual and PiscaPisca.
 
     python -m scripts.try_mcp                            # starts its own server (stdio)
     python -m scripts.try_mcp http://localhost:8000/mcp  # uses the running web app

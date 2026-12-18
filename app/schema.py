@@ -2,7 +2,7 @@
 
 Rules that keep it easy for an agent to consume:
 
-* Every source (OLX, Standvirtual) is converted to ``VehicleListing``.
+* Every source (OLX, Standvirtual, PiscaPisca, Auto.PT) is converted to ``VehicleListing``.
 * The shape never changes: a value we don't know is ``null``, never a missing key.
 * Numbers are numbers, and the unit is in the name (``mileage_km``, ``power_hp``).
 * Categories are fixed English enums (``petrol``), not the source's wording (``Gasolina``).
@@ -16,7 +16,7 @@ from datetime import datetime
 from enum import Enum
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
 
 SCHEMA_VERSION = "1.0"
 
@@ -30,6 +30,8 @@ class VehicleType(str, Enum):
 class SourceName(str, Enum):
     olx = "olx"
     standvirtual = "standvirtual"
+    piscapisca = "piscapisca"
+    autopt = "autopt"
 
 
 class Fuel(str, Enum):
@@ -98,7 +100,7 @@ class Refresh(str, Enum):
 
 # ---------------------------------------------------------------- one listing
 class Source(BaseModel):
-    name: str = Field(description="Site the ad was read from: 'olx' or 'standvirtual'")
+    name: str = Field(description="Site the ad was read from: 'olx', 'standvirtual', 'piscapisca' or 'autopt'")
     listing_id: str = Field(description="The ad's id on that site")
     url: str = Field(description="Link to the ad, to show to the user")
     syndicated_from: str | None = Field(None, description="Set when the ad was originally posted elsewhere, e.g. 'standvirtual'")
@@ -117,7 +119,7 @@ class Vehicle(BaseModel):
     brand_slug: str | None = Field(None, description="Stable id to search with, e.g. 'mercedes-benz'")
     model: str | None = None
     model_slug: str | None = None
-    version: str | None = Field(None, description="Trim or variant as advertised, e.g. '2.2 D Super'. Only on Standvirtual")
+    version: str | None = Field(None, description="Trim or variant as advertised, e.g. '2.2 D Super'. Not on OLX")
     year: int | None = Field(None, description="Year of first registration")
     registration_month: int | None = Field(None, ge=1, le=12)
     mileage_km: int | None = None
@@ -156,7 +158,7 @@ class Media(BaseModel):
 
 
 class Dates(BaseModel):
-    published_at: datetime | None = None
+    published_at: datetime | None = Field(None, description="null in PiscaPisca summaries: get the ad by id to know it")
     refreshed_at: datetime | None = Field(None, description="Last time the seller bumped the ad")
     expires_at: datetime | None = None
     first_seen_at: datetime | None = Field(None, description="When we first saw it")
@@ -184,6 +186,9 @@ class VehicleListing(BaseModel):
     media: Media = Field(default_factory=Media)
     source: Source
     dates: Dates = Field(default_factory=Dates)
+
+    # Roughly when it was published, only to sort by, for sources that don't say it in search results. Not in the JSON.
+    _sort_date: datetime | None = PrivateAttr(None)
 
 
 # ---------------------------------------------------------------- requests
@@ -224,11 +229,11 @@ class SearchQuery(BaseModel):
             if value is not None:
                 setattr(self, field, value.strip() or None)
         if self.model and not self.brand:
-            raise ValueError("'model' needs 'brand' too")
+            raise ValueError("'model' precisa também de 'brand'")
         for name in ("price", "year", "displacement"):
             low, high = getattr(self, f"{name}_min"), getattr(self, f"{name}_max")
             if low is not None and high is not None and low > high:
-                raise ValueError(f"{name}_min is greater than {name}_max")
+                raise ValueError(f"{name}_min é maior do que {name}_max")
         return self
 
 

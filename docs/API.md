@@ -1,6 +1,6 @@
-# Vehicle Market API v1
+# MotoRadar API v1
 
-Second-hand cars and motorcycles for sale in Portugal, from OLX and Standvirtual, as JSON: what the ads say, without any scoring or
+Second-hand cars and motorcycles for sale in Portugal, from OLX, Standvirtual, PiscaPisca and Auto.PT, as JSON: what the ads say, without any scoring or
 classification by us. The same functions are available two ways:
 
 | REST | MCP tool (at `/mcp`) | What for |
@@ -25,11 +25,11 @@ GET /api/v1/listings?vehicle_type=motorcycle&brand=yamaha&model=mt-07&region=lis
 | `vehicle_type` | `car` or `motorcycle`. Leave out for both |
 | `brand`, `model` | Forgiving: `mt07` = `MT-07`, `vw` = `Volkswagen`. Families work too: `Série 3`, `Classe A`. Typos return an error with suggestions |
 | `price_min/max`, `year_min/max`, `mileage_max`, `power_min` | EUR, km, hp |
-| `source` | `olx` or `standvirtual`. Leave out for both |
+| `source` | `olx`, `standvirtual`, `piscapisca` (cars only) or `autopt`. Leave out for all |
 | `displacement_min/max` | cc. Motorcycle ads on OLX only give a range (501-1000), so this matches ads that *could* fit |
 | `fuel`, `transmission`, `body_type`, `seller_type` | See `/catalog/filters` |
 | `region`, `city` | Region = mainland district |
-| `text` | Words in the title or description (on Standvirtual, only the title and version) |
+| `text` | Words in the title or description (on Standvirtual, PiscaPisca and Auto.PT, only the title and version) |
 | `sort` | `newest` (default), `price_asc`, `price_desc`, `mileage_asc`, `year_desc` |
 | `limit` (20), `offset`, `detail` (`compact` / `full`) | |
 | `refresh` | `auto` (live, cached 15 min), `force`, `never` (stored ads only, instant) |
@@ -65,7 +65,7 @@ Cars and motorcycles have exactly the same keys. Unknown values are `null`, neve
   "status": "active",                        // or "removed"
   "title": "BMW 320d Touring",
   "description": "...", "description_truncated": true,
-  "summary_only": false,                     // true = get this ad by id to read the rest (see "Two sites")
+  "summary_only": false,                     // true = get this ad by id to read the rest (see "Several sites")
   "vehicle": {
     "brand": "BMW", "brand_slug": "bmw", "model": "320", "model_slug": "320", "version": null,
     "year": 2013, "registration_month": 3, "mileage_km": 215000, "condition": "used",
@@ -78,7 +78,7 @@ Cars and motorcycles have exactly the same keys. Unknown values are `null`, neve
   "seller": { "type": "private" },           // or "dealer"
   "media": { "photo_count": 8, "photos": ["https://..."] },
   "source": {
-    "name": "olx",                           // or "standvirtual"
+    "name": "olx",                           // or "standvirtual", "piscapisca", "autopt"
     "listing_id": "675863167", "url": "https://www.olx.pt/d/anuncio/...",
     "syndicated_from": null, "syndicated_url": null                 // set when it's really a Standvirtual ad
   },
@@ -89,13 +89,21 @@ Cars and motorcycles have exactly the same keys. Unknown values are `null`, neve
 }
 ```
 
-### Two sites
+### Several sites
 
-- **An ad posted on both sites is returned once**, as OLX's copy; `source.syndicated_url` links to the Standvirtual one.
+- **An ad posted on both OLX and Standvirtual is returned once**, as OLX's copy; `source.syndicated_url` links to the
+  Standvirtual one. A car that is also on PiscaPisca or Auto.PT is returned twice: nothing in the ads links them.
 - **Standvirtual's search results are summaries** (`summary_only: true`): no description, one photo, and no body type,
   colour or doors (nor fuel and gearbox for motorcycles). Get the ad by id to read the rest. You can still filter on
   body type, fuel and gearbox.
-- **If one site can't be read**, the other's ads are returned with a warning in `meta.warnings`.
+- **PiscaPisca's search results are summaries too**: no description, one photo, and no publication date (`published_at` is
+  `null`). To sort by `newest` we use the date of the photo, which is usually right but can be off by weeks. Get the ad by
+  id for the real one.
+- **PiscaPisca has no motorcycles**, so motorcycle searches skip it.
+- **Auto.PT's search results are summaries too**: no description, one photo, no `body_type`, colour, doors or displacement,
+  and no publication date (`published_at` is `null`: the site only says "Há 4 min", which we use to sort by `newest`).
+  Get the ad by id for the rest. Auto.PT has cars and motorcycles.
+- **If one site can't be read**, the others' ads are returned with a warning in `meta.warnings`.
 - **A brand or model that only one site lists** is searched there, also with a warning. For example, only Standvirtual
   has Yamaha *Tracer* as a model.
 
@@ -115,8 +123,20 @@ Always the same shape, with a message an agent can act on:
 
 ## Known limits
 
-- We read the first 3 pages of each site (`SCRAPE_PAGES`): about 150 ads on OLX, which shows 1000 at most, and 96 on
-  Standvirtual.
+- We read the first 3 pages of each site (`SCRAPE_PAGES`): about 150 ads on OLX, which shows 1000 at most, 96 on
+  Standvirtual, 60 on PiscaPisca and 60 on Auto.PT.
+- PiscaPisca groups some cars by market segment ("Familiar", "Executivo") instead of shape, so their `body_type` is
+  `null`, and it is not searched when filtering on `hatchback`, `sedan` or `small_city_car`.
+- PiscaPisca has pages for districts but not for cities. A search by `city` reads its newest ads of the whole country and
+  keeps those of that city, so add `region`.
+- Auto.PT can only be asked for a brand, a model, a fuel and a district: `price_*`, `year_*`, `mileage_max`, `power_min`,
+  `seller_type`, `transmission` and `text` are applied to the ads we read, which are the **newest** ones. A narrow
+  filter may therefore miss older ads: check `meta.sources[].complete`. `body_type` and `displacement_*` are not searched
+  on Auto.PT at all (its results don't say them), with a warning.
+- Auto.PT's models are "320" or "A 180", not the families ("Série 3"). Searching a family reads the whole brand.
+  Its city pages don't exist (except through a district): a `city` search reads the whole country.
+- Some PiscaPisca ads don't state their district. It is only known if they were found in a search by region, and
+  PiscaPisca's regions don't follow the district borders exactly (its "Viseu" includes Vila Real).
 - Ads are returned as advertised: expect some placeholder prices (1 EUR), typing mistakes, damaged vehicles, parts and
   rentals.
 - `region` covers the 18 mainland districts. Madeira and the Azores can be found with `city` or `text`.
