@@ -1,6 +1,11 @@
 // The page for people who connect an agent: shows a real request and its real answer.
 {
   let chosen = STARTERS[0].query;
+  let runId = 0;
+  const run = $<HTMLButtonElement>("run");
+  const runState = $("run-state");
+  const initialState = runState.textContent;
+  const initialRunLabel = run.textContent;
 
   /** The arguments of the MCP tool are the same names as the REST parameters. */
   const params = (q: Query): URLSearchParams => {
@@ -29,23 +34,33 @@
       const input = h("input", { type: "radio", name: "pick", ...(i ? {} : { checked: "" }) });
       input.addEventListener("change", () => {
         chosen = s.query;
+        // Invalidate any pending answer before showing the newly chosen request.
+        runId++;
+        $("answer").replaceChildren();
+        runState.textContent = initialState;
+        run.disabled = false;
+        run.textContent = initialRunLabel;
         drawCall();
       });
       return h("label", { class: "pick" }, input, miniPlate(s.query), h("small", {}, s.note));
     }),
   );
 
-  const run = $<HTMLButtonElement>("run");
   run.addEventListener("click", async () => {
+    const currentRun = ++runId;
+    const url = restUrl(chosen);
+    $("answer").replaceChildren();
     const started = performance.now();
     run.disabled = true;
     $("run-state").textContent = "A ler os sites…";
     try {
-      const answer = await api<{ meta: { total: number } }>(restUrl(chosen));
+      const answer = await api<{ meta: { total: number } }>(url);
+      if (currentRun !== runId) return;
       const seconds = ((performance.now() - started) / 1000).toFixed(1);
       $("run-state").textContent = `200 OK em ${seconds} s. ${count(answer.meta.total, "anúncio")} ${answer.meta.total === 1 ? "corresponde" : "correspondem"}, só o primeiro é mostrado.`;
       $("answer").replaceChildren(...pretty(answer));
     } catch (err) {
+      if (currentRun !== runId) return;
       const e = err as ApiFailure;
       $("run-state").textContent = e.status ? `${e.status}. ${e.message}` : e.message;
       $("answer").replaceChildren();
